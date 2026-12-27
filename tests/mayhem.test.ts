@@ -248,17 +248,31 @@ test("after an ice the kart strays for ten seconds of driving, then behaves", ()
   let seconds = 0,
     left = 0,
     right = 0;
-  while (kart.wobbling) {
+  for (let i = 0; i < 120 * 15 && kart.wobbling; i++) {
+    if (Math.hypot(kart.vx, kart.vz) > 0.1) seconds += STEP;
     // No steering input at all, so any turning is the kart's own idea.
     kart.update(STEP, throttle);
     left = Math.max(left, kart.steering);
     right = Math.min(right, kart.steering);
-    seconds += STEP;
   }
+  assert.equal(kart.wobbling, false);
   assert.ok(Math.abs(seconds - 10) < 0.02, `${seconds}s`);
   assert.ok(left > 0.3 && right < -0.3, "weaves both ways");
   for (let i = 0; i < 240; i++) kart.update(STEP, coast);
   assert.ok(Math.abs(kart.steering) < 0.01);
+});
+test("being parked does not spend the ICE steering penalty", () => {
+  const kart = new KartPhysics();
+  kart.drinkIce();
+  while (kart.busy) kart.update(STEP, coast);
+  const before = { x: kart.x, z: kart.z, remaining: kart.wobbleRemaining };
+  for (let i = 0; i < 120 * 11; i++) kart.update(STEP, coast);
+  assert.deepEqual(
+    { x: kart.x, z: kart.z, remaining: kart.wobbleRemaining },
+    before,
+  );
+  for (let i = 0; i < 120; i++) kart.update(STEP, throttle);
+  assert.ok(kart.wobbleRemaining < before.remaining);
 });
 test("the wobble can be steered against and recovery does not sober Samit up", () => {
   const { kart } = driveInto(ICE_BAGS[0]);

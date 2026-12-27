@@ -32,7 +32,9 @@ const game = element("game"),
   startButton = element<HTMLButtonElement>("start");
 const countdown = element("countdown"),
   notice = element("notice"),
-  pauseButton = element<HTMLButtonElement>("pause");
+  pauseButton = element<HTMLButtonElement>("pause"),
+  recoverButton = element<HTMLButtonElement>("recover"),
+  throwButton = element<HTMLButtonElement>("throw");
 for (const gesture of ["selectstart", "contextmenu"]) {
   game.addEventListener(gesture, (event) => {
     if (game.matches(".touch-layout .race-active #game"))
@@ -121,12 +123,15 @@ function showNotice(text: string) {
   noticeUntil = performance.now() + 2600;
   notice.classList.add("show");
 }
-export const input = new Input((action) => {
-  if (!ready) return;
-  if (action === "KeyR") restart();
-  if (action === "KeyP" || action === "Escape") togglePause();
-  if (action === "KeyF") recoverKart();
-});
+export const input = new Input(
+  (action) => {
+    if (!ready) return;
+    if (action === "KeyR") restart();
+    if (action === "KeyP" || action === "Escape") togglePause();
+    if (action === "KeyF") recoverKart();
+  },
+  () => race.phase === "racing",
+);
 input.bindTouchControls(element("touch-controls"));
 function recoverKart() {
   // No wriggling out of the bouncer's arms.
@@ -150,7 +155,7 @@ function bindTapAction(button: HTMLElement, action: () => void) {
     if (event.detail === 0 || !touchHandled) action();
   });
 }
-bindTapAction(element("recover"), recoverKart);
+bindTapAction(recoverButton, recoverKart);
 element("menu-restart").onclick = () => ready && restart();
 // A resize/rotation can move a held button under the finger; release it safely.
 addEventListener("resize", () => input.clear());
@@ -247,10 +252,12 @@ function drawMap() {
 }
 let previousPhase = race.phase;
 function updateUI() {
-  const driving = race.phase === "racing" || race.phase === "countdown";
+  const racing = race.phase === "racing";
+  const driving = racing || race.phase === "countdown";
   element("touch-controls").hidden = !driving;
-  element("recover").hidden = !driving;
-  element<HTMLButtonElement>("recover").disabled = race.phase !== "racing";
+  recoverButton.hidden = !driving;
+  recoverButton.disabled = !racing || kart.carry !== null;
+  throwButton.disabled = !racing;
   // Gear is chosen between races, never in the middle of one.
   gear.hidden = !ready || (race.phase !== "ready" && race.phase !== "finished");
   element("menu-restart").hidden =

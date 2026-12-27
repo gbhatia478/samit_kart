@@ -1008,6 +1008,9 @@ footer {
   background: #ffc93c;
   border-color: white;
 }
+.throw-button:disabled {
+  opacity: 0.5;
+}
 /* Make room for the Throw button above the pedals. */
 .touch-layout .speed {
   bottom: calc(max(16px, env(safe-area-inset-bottom)) + 170px);

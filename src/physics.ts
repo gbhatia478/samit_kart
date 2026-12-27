@@ -213,7 +213,9 @@ export class KartPhysics {
       this.drinkRemaining = Math.max(0, this.drinkRemaining - dt);
       input = { ...input, throttle: false };
       if (!this.drinking) this.startWobble();
-    } else if (this.wobbling) this.updateWobble(dt);
+    } else if (this.wobbling && Math.hypot(this.vx, this.vz) > 0.1) {
+      this.updateWobble(dt);
+    }
     const steer = Math.max(
       -1,
       Math.min(1, Number(input.left) - Number(input.right) + this.sway),

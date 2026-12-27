@@ -10,7 +10,10 @@ export class Input {
   touch = new TouchState();
   private throwPressed = false;
   private touchButtons: HTMLButtonElement[] = [];
-  constructor(onAction: (action: string) => void) {
+  constructor(
+    onAction: (action: string) => void,
+    private canThrow: () => boolean,
+  ) {
     const controls = [
       "KeyW",
       "KeyA",
@@ -35,8 +38,11 @@ export class Input {
       )
         return;
       e.preventDefault();
+      if (e.code === "Space") {
+        if (e.repeat || !this.canThrow()) return;
+        this.throwPressed = true;
+      }
       this.keys.add(e.code);
-      if (e.code === "Space" && !e.repeat) this.throwPressed = true;
       if (!e.repeat) onAction(e.code);
     });
     addEventListener("keyup", (e) => this.keys.delete(e.code));
@@ -47,10 +53,11 @@ export class Input {
       root.querySelectorAll<HTMLButtonElement>("[data-drive]"),
     );
     for (const button of this.touchButtons) {
+      const action = button.dataset.drive as DrivingAction;
       button.addEventListener("pointerdown", (event) => {
         if (event.button !== 0 || button.disabled || root.hidden) return;
+        if (action === "throw" && !this.canThrow()) return;
         event.preventDefault();
-        const action = button.dataset.drive as DrivingAction;
         this.touch.hold(event.pointerId, action);
         if (action === "throw") this.throwPressed = true;
         button.setPointerCapture(event.pointerId);
@@ -64,6 +71,18 @@ export class Input {
       button.addEventListener("pointercancel", release);
       button.addEventListener("lostpointercapture", release);
       button.addEventListener("contextmenu", (event) => event.preventDefault());
+      if (action === "throw") {
+        button.addEventListener("click", (event) => {
+          // Pointer presses already fire through pointerdown and can be held.
+          if (
+            event.detail === 0 &&
+            !button.disabled &&
+            !root.hidden &&
+            this.canThrow()
+          )
+            this.throwPressed = true;
+        });
+      }
     }
   }
   private syncTouchButtons() {
