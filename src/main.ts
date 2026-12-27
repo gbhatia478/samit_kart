@@ -4,7 +4,8 @@ import { driverPortraits } from "./driver";
 import { OUTFITS, loadOutfit, saveOutfit, type Outfit } from "./outfits";
 import { KartPhysics } from "./physics";
 import { Race, formatTime } from "./race";
-import { ObstacleField } from "./obstacles";
+import { OBSTACLES, ObstacleField } from "./obstacles";
+import { SandwichLauncher } from "./sandwiches";
 import { Input } from "./input";
 import { TUNING } from "./config";
 import { QUIPS } from "./content";
@@ -31,15 +32,21 @@ const game = element("game"),
   startButton = element<HTMLButtonElement>("start");
 const countdown = element("countdown"),
   notice = element("notice"),
-  pauseButton = element<HTMLButtonElement>("pause");
+  pauseButton = element<HTMLButtonElement>("pause"),
+  recoverButton = element<HTMLButtonElement>("recover"),
+  throwButton = element<HTMLButtonElement>("throw");
 for (const gesture of ["selectstart", "contextmenu"]) {
   game.addEventListener(gesture, (event) => {
-    if (game.matches(".touch-layout .race-active #game")) event.preventDefault();
+    if (game.matches(".touch-layout .race-active #game"))
+      event.preventDefault();
   });
 }
 export const kart = new KartPhysics();
 export const race = new Race();
 export const obstacles = new ObstacleField();
+export const launcher = new SandwichLauncher();
+let shoutUntil = -1;
+element("shout").textContent = QUIPS.throw;
 let world: World;
 let outfit = loadOutfit(() => localStorage);
 let portraits = new Map<Outfit["id"], string>();
@@ -116,15 +123,19 @@ function showNotice(text: string) {
   noticeUntil = performance.now() + 2600;
   notice.classList.add("show");
 }
-export const input = new Input((action) => {
-  if (!ready) return;
-  if (action === "KeyR") restart();
-  if (action === "KeyP" || action === "Escape") togglePause();
-  if (action === "KeyF") recoverKart();
-});
+export const input = new Input(
+  (action) => {
+    if (!ready) return;
+    if (action === "KeyR") restart();
+    if (action === "KeyP" || action === "Escape") togglePause();
+    if (action === "KeyF") recoverKart();
+  },
+  () => race.phase === "racing",
+);
 input.bindTouchControls(element("touch-controls"));
 function recoverKart() {
-  if (!ready || race.phase !== "racing") return;
+  // No wriggling out of the bouncer's arms.
+  if (!ready || race.phase !== "racing" || kart.carry) return;
   input.clear();
   kart.recover();
   race.rebase(nearestTrack(kart.x, kart.z).progress);
@@ -144,7 +155,7 @@ function bindTapAction(button: HTMLElement, action: () => void) {
     if (event.detail === 0 || !touchHandled) action();
   });
 }
-bindTapAction(element("recover"), recoverKart);
+bindTapAction(recoverButton, recoverKart);
 element("menu-restart").onclick = () => ready && restart();
 // A resize/rotation can move a held button under the finger; release it safely.
 addEventListener("resize", () => input.clear());
@@ -156,6 +167,9 @@ function restart() {
   kart.reset();
   race.reset();
   obstacles.reset();
+  launcher.reset();
+  wobbling = false;
+  shoutUntil = -1;
   previousLap = 1;
   lastWallNotice = -10;
   pauseButton.setAttribute("aria-label", "Pause race");
@@ -238,10 +252,12 @@ function drawMap() {
 }
 let previousPhase = race.phase;
 function updateUI() {
-  const driving = race.phase === "racing" || race.phase === "countdown";
+  const racing = race.phase === "racing";
+  const driving = racing || race.phase === "countdown";
   element("touch-controls").hidden = !driving;
-  element("recover").hidden = !driving;
-  element<HTMLButtonElement>("recover").disabled = race.phase !== "racing";
+  recoverButton.hidden = !driving;
+  recoverButton.disabled = !racing || kart.carry !== null;
+  throwButton.disabled = !racing;
   // Gear is chosen between races, never in the middle of one.
   gear.hidden = !ready || (race.phase !== "ready" && race.phase !== "finished");
   element("menu-restart").hidden =
@@ -262,20 +278,44 @@ function updateUI() {
       ? "READY TO ROLL"
       : race.phase === "finished"
         ? "EXCUSES SUBMITTED"
-        : kart.spinning
-          ? "SPIN OUT · THE CAN WINS"
-          : kart.offRoad
-            ? "GRASS · EASY ON THE THROTTLE"
-            : kart.speed < -0.5
-              ? "REVERSE · BOLD STRATEGY"
-              : "ON TRACK · YOU GOT THIS";
-  element("quip").textContent = kart.spinning
-    ? QUIPS.trashSpin
-    : kart.offRoad
-      ? QUIPS.grass
-      : race.phase === "finished"
-        ? QUIPS.finish
-        : QUIPS.road[Math.floor(race.elapsed / 16) % QUIPS.road.length];
+        : kart.carry
+          ? "ESCORTED OUT · NOTHING TO SEE HERE"
+          : kart.drinking
+            ? "ICED · DRINK UP"
+            : kart.spinning
+              ? "SPIN OUT · THE CAN WINS"
+              : kart.offRoad
+                ? "GRASS · EASY ON THE THROTTLE"
+                : kart.wobbling
+                  ? "ICED · STEER AGAINST IT"
+                  : kart.speed < -0.5
+                    ? "REVERSE · BOLD STRATEGY"
+                    : "ON TRACK · YOU GOT THIS";
+  const degenerate = launcher.isDegenerate(race.lap);
+  element("degenerate").hidden = !driving || !(degenerate || kart.wobbling);
+  // The wobble can outlast the lap; the faster throwing cannot.
+  element("degenerate").textContent = kart.wobbling
+    ? `${degenerate ? "ICED - DEGENERATE" : "ICED"} · ${Math.ceil(kart.wobbleRemaining)}s`
+    : "DEGENERATE MODE";
+  element("shout").classList.toggle(
+    "show",
+    driving && race.elapsed < shoutUntil,
+  );
+  element("quip").textContent = kart.carry
+    ? QUIPS.carried
+    : kart.drinking
+      ? kart.spinning
+        ? QUIPS.iceSpin
+        : QUIPS.drinking
+      : kart.spinning
+        ? QUIPS.trashSpin
+        : kart.offRoad
+          ? QUIPS.grass
+          : kart.wobbling
+            ? QUIPS.wobbling
+            : race.phase === "finished"
+              ? QUIPS.finish
+              : QUIPS.road[Math.floor(race.elapsed / 16) % QUIPS.road.length];
   countdown.textContent =
     race.phase === "countdown"
       ? Math.ceil(race.remaining).toString()
@@ -300,6 +340,8 @@ function updateUI() {
   if (performance.now() > noticeUntil) notice.classList.remove("show");
   drawMap();
 }
+let drinking = false;
+let wobbling = false;
 let last = performance.now(),
   accumulator = 0;
 function frame(now: number) {
@@ -313,17 +355,62 @@ function frame(now: number) {
         fromZ = kart.z;
       kart.update(TUNING.fixedStep, input.read());
       const hit = obstacles.update(TUNING.fixedStep, kart, fromX, fromZ);
-      if (hit !== null) showNotice(QUIPS.trashHit);
+      if (hit !== null) {
+        const { kind } = OBSTACLES[hit];
+        if (kind === "ice") launcher.activate(race.lap);
+        showNotice(
+          kind === "ice"
+            ? QUIPS.iceHit
+            : kind === "bouncer"
+              ? QUIPS.bouncerHit
+              : QUIPS.trashHit,
+        );
+      }
+      const wasDrinking = drinking;
+      drinking = kart.drinking;
+      if (wasDrinking && !drinking && launcher.isDegenerate(race.lap))
+        showNotice(QUIPS.degenerate);
+      const wasWobbling = wobbling;
+      wobbling = kart.wobbling;
+      if (wasWobbling && !wobbling) showNotice(QUIPS.sober);
+      const { thrown, destroyed } = launcher.update(
+        TUNING.fixedStep,
+        kart,
+        obstacles,
+        input.takeThrow(),
+        race.lap,
+      );
+      if (thrown) shoutUntil = race.elapsed + 0.9;
+      for (const id of destroyed) {
+        world.splat(obstacles.positions[id]);
+        showNotice(QUIPS.destroyed);
+      }
       if (kart.hitWall && race.elapsed - lastWallNotice > 2) {
         showNotice(QUIPS.wall);
         lastWallNotice = race.elapsed;
       }
+    } else if (state === "finished") {
+      // Keep the world alive behind the results, but out of harm's way.
+      kart.rollToStop(TUNING.fixedStep);
+      obstacles.advance(TUNING.fixedStep, kart);
+      const { destroyed } = launcher.update(
+        TUNING.fixedStep,
+        kart,
+        obstacles,
+        { pressed: false, held: false },
+        race.lap,
+      );
+      for (const id of destroyed) world.splat(obstacles.positions[id]);
     }
     race.update(TUNING.fixedStep, nearestTrack(kart.x, kart.z).progress);
     accumulator -= TUNING.fixedStep;
   }
   if (ready) {
-    world.updateObstacles(obstacles);
+    // Before the start and while paused, bouncers and lunch stand still.
+    const sceneTime =
+      race.phase === "racing" || race.phase === "finished" ? dt : 0;
+    world.updateObstacles(obstacles, kart, sceneTime);
+    world.updateSandwiches(launcher.sandwiches, sceneTime);
     world.draw(kart, dt);
   }
   updateUI();

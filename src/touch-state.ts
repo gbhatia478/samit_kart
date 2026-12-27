@@ -1,5 +1,5 @@
 import type { DrivingInput } from "./input";
-export type DrivingAction = keyof DrivingInput;
+export type DrivingAction = keyof DrivingInput | "throw";
 
 /** Each finger owns its own hold, including multiple fingers on one control. */
 export class TouchState {
@@ -12,6 +12,9 @@ export class TouchState {
   }
   clear() {
     this.pointers.clear();
+  }
+  holds(action: DrivingAction) {
+    return [...this.pointers.values()].includes(action);
   }
   read(): DrivingInput {
     const held = new Set(this.pointers.values());

@@ -8,8 +8,12 @@ export type DrivingInput = {
 export class Input {
   keys = new Set<string>();
   touch = new TouchState();
+  private throwPressed = false;
   private touchButtons: HTMLButtonElement[] = [];
-  constructor(onAction: (action: string) => void) {
+  constructor(
+    onAction: (action: string) => void,
+    private canThrow: () => boolean,
+  ) {
     const controls = [
       "KeyW",
       "KeyA",
@@ -34,6 +38,10 @@ export class Input {
       )
         return;
       e.preventDefault();
+      if (e.code === "Space") {
+        if (e.repeat || !this.canThrow()) return;
+        this.throwPressed = true;
+      }
       this.keys.add(e.code);
       if (!e.repeat) onAction(e.code);
     });
@@ -45,10 +53,13 @@ export class Input {
       root.querySelectorAll<HTMLButtonElement>("[data-drive]"),
     );
     for (const button of this.touchButtons) {
+      const action = button.dataset.drive as DrivingAction;
       button.addEventListener("pointerdown", (event) => {
         if (event.button !== 0 || button.disabled || root.hidden) return;
+        if (action === "throw" && !this.canThrow()) return;
         event.preventDefault();
-        this.touch.hold(event.pointerId, button.dataset.drive as DrivingAction);
+        this.touch.hold(event.pointerId, action);
+        if (action === "throw") this.throwPressed = true;
         button.setPointerCapture(event.pointerId);
         this.syncTouchButtons();
       });
@@ -60,31 +71,48 @@ export class Input {
       button.addEventListener("pointercancel", release);
       button.addEventListener("lostpointercapture", release);
       button.addEventListener("contextmenu", (event) => event.preventDefault());
+      if (action === "throw") {
+        button.addEventListener("click", (event) => {
+          // Pointer presses already fire through pointerdown and can be held.
+          if (
+            event.detail === 0 &&
+            !button.disabled &&
+            !root.hidden &&
+            this.canThrow()
+          )
+            this.throwPressed = true;
+        });
+      }
     }
   }
   private syncTouchButtons() {
-    const held = this.touch.read();
     for (const button of this.touchButtons) {
-      const active = held[button.dataset.drive as DrivingAction];
+      const active = this.touch.holds(button.dataset.drive as DrivingAction);
       button.classList.toggle("pressed", active);
       button.setAttribute("aria-pressed", String(active));
     }
   }
   clear() {
     this.keys.clear();
+    this.throwPressed = false;
     this.touch.clear();
     this.syncTouchButtons();
+  }
+  /** A quick tap counts once, even if it is released before the next step. */
+  takeThrow() {
+    const pressed = this.throwPressed;
+    this.throwPressed = false;
+    return {
+      pressed,
+      held: this.keys.has("Space") || this.touch.holds("throw"),
+    };
   }
   read(): DrivingInput {
     const touch = this.touch.read();
     return {
       throttle:
         touch.throttle || this.keys.has("KeyW") || this.keys.has("ArrowUp"),
-      brake:
-        touch.brake ||
-        this.keys.has("KeyS") ||
-        this.keys.has("ArrowDown") ||
-        this.keys.has("Space"),
+      brake: touch.brake || this.keys.has("KeyS") || this.keys.has("ArrowDown"),
       left: touch.left || this.keys.has("KeyA") || this.keys.has("ArrowLeft"),
       right:
         touch.right || this.keys.has("KeyD") || this.keys.has("ArrowRight"),

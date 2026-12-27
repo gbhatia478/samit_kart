@@ -40,6 +40,7 @@
               <span id="lap">1</span><small>/ 3 LAPS</small>
             </div>
             <div id="surface">READY TO ROLL</div>
+            <div id="degenerate" hidden>DEGENERATE MODE</div>
           </div>
           <div class="right-hud">
             <div class="mode-label">RACE TIME</div>
@@ -93,6 +94,16 @@
           </div>
           <div class="pedal-pad">
             <button
+              class="drive-button throw-button"
+              id="throw"
+              data-drive="throw"
+              aria-label="Throw a sandwich"
+              aria-pressed="false"
+              disabled
+            >
+              <span>THROW SANDWICH</span>
+            </button>
+            <button
               class="drive-button brake-button"
               data-drive="brake"
               aria-label="Brake and reverse"
@@ -136,14 +147,15 @@
             >
             <h2 id="panel-title">All kart.<br />No accountability.</h2>
             <p id="panel-description">
-              Dodge the Samit Punch Club trash cans. Hit one and spin out! A
-              winding circuit and very questionable cornering. Let's find the
-              racing line.
+              Dodge the trash cans, brown bags and roaming bouncers, or clear
+              the road by throwing sandwiches. Very questionable cornering.
+              Let's find the racing line.
             </p>
             <div class="mini-controls keyboard-only">
               <span><kbd>W</kbd> Go</span
               ><span><kbd>A</kbd><kbd>D</kbd> Steer</span
-              ><span><kbd>S</kbd> Brake / reverse</span>
+              ><span><kbd>S</kbd> Brake / reverse</span
+              ><span><kbd>Space</kbd> Throw</span>
             </div>
             <p class="touch-help touch-only">
               Left thumb steers. Right thumb holds Go.<br />Hold Brake to stop,
@@ -167,6 +179,7 @@
             </p>
           </div>
         </div>
+        <div id="shout" aria-hidden="true"></div>
         <div id="countdown" aria-live="polite"></div>
         <div id="notice" role="status" aria-live="polite"></div>
       </section>
@@ -182,7 +195,8 @@
         </div>
         <div class="controls">
           <span><kbd>WASD</kbd> / <kbd>↑←↓→</kbd> Drive</span
-          ><span><kbd>F</kbd> Recover</span><span><kbd>P</kbd> Pause</span>
+          ><span><kbd>Space</kbd> Throw</span><span><kbd>F</kbd> Recover</span
+          ><span><kbd>P</kbd> Pause</span>
         </div>
       </footer>
       <p class="fine-print">

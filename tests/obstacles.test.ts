@@ -1,13 +1,15 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { KartPhysics } from "../src/physics";
-import { ObstacleField, TRASH_CANS } from "../src/obstacles";
+import { OBSTACLES, ObstacleField, TRASH_CANS } from "../src/obstacles";
 import { TUNING } from "../src/config";
 const throttle = { throttle: true, brake: false, left: false, right: false };
 function impact() {
   const kart = new KartPhysics(),
     field = new ObstacleField(),
-    can = TRASH_CANS[0];
+    // Cans are scattered, so aim at where this one landed, bystanders removed.
+    can = { id: TRASH_CANS[0].id, ...field.positions[TRASH_CANS[0].id] };
+  for (const { id } of OBSTACLES) if (id !== can.id) field.destroy(id);
   kart.x = can.x;
   kart.z = can.z;
   kart.yaw = can.yaw;

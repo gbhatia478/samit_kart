@@ -3,7 +3,23 @@ import { disposeDriver, makeDriver } from "./driver";
 import type { Outfit } from "./outfits";
 import { track, pointAt, start, curve } from "./track";
 import { TUNING as C } from "./config";
-import { TRASH_CANS, type ObstacleField } from "./obstacles";
+import {
+  BOUNCERS,
+  ICE_BAGS,
+  OBSTACLES,
+  TRASH_CANS,
+  type ObstacleField,
+} from "./obstacles";
+import {
+  makeBouncer,
+  makeBrownBag,
+  makeCrumb,
+  makeIceBottle,
+  makeSandwich,
+  poseBouncer,
+  type Bouncer,
+} from "./props";
+import type { Sandwich } from "./sandwiches";
 import type { KartPhysics } from "./physics";
 const mat = (
   color: number,
@@ -58,7 +74,20 @@ export class World {
   cameraPosition = new THREE.Vector3();
   cameraTarget = new THREE.Vector3();
   sun: THREE.DirectionalLight;
-  trashCans: THREE.Group[] = [];
+  /** One group per obstacle, indexed by obstacle id. */
+  obstacleGroups: THREE.Group[] = [];
+  private bouncers = new Map<number, Bouncer>();
+  private bottle = makeIceBottle(
+    textTexture(["ICE", "ICE"], "#f4fbff", "#1f5fae", 512, 256),
+  );
+  private kartShadow?: THREE.Mesh;
+  private sandwiches = new Map<number, THREE.Group>();
+  private crumbs: {
+    mesh: THREE.Mesh;
+    velocity: THREE.Vector3;
+    life: number;
+  }[] = [];
+  private time = 0;
   private driver?: THREE.Group;
   constructor(host: HTMLElement, outfit: Outfit) {
     this.renderer = new THREE.WebGLRenderer({
@@ -439,8 +468,37 @@ export class World {
     shadow.position.y = 0.07;
     shadow.scale.set(0.75, 1, 1);
     this.kart.add(shadow);
+    this.kartShadow = shadow;
+    this.bottle.visible = false;
+    // Oversized, so it reads from behind the kart.
+    this.bottle.scale.setScalar(1.5);
+    this.body.add(this.bottle);
+  }
+  private addObstacle(
+    { id, x, z, yaw }: (typeof OBSTACLES)[number],
+    group: THREE.Group,
+    markerRadius: number,
+  ) {
+    group.position.set(x, 0.08, z);
+    group.rotation.y = yaw;
+    const marker = new THREE.Mesh(
+      new THREE.RingGeometry(markerRadius, markerRadius + 0.3, 24),
+      new THREE.MeshBasicMaterial({ color: 0xffbb58, side: THREE.DoubleSide }),
+    );
+    marker.rotation.x = -Math.PI / 2;
+    marker.position.y = 0.01;
+    group.add(marker);
+    this.obstacleGroups[id] = group;
+    this.scene.add(group);
   }
   makeObstacles() {
+    for (const bag of ICE_BAGS) this.addObstacle(bag, makeBrownBag(), 0.85);
+    const badge = textTexture(["SECURITY"], "#17191f", "#ffffff", 512, 160);
+    for (const spot of BOUNCERS) {
+      const bouncer = makeBouncer(badge);
+      this.bouncers.set(spot.id, bouncer);
+      this.addObstacle(spot, bouncer.group, 1.3);
+    }
     const metal = mat(0x8aabb0, { metalness: 0.5, roughness: 0.4 });
     const lidMaterial = mat(0x327968);
     const labelMaterial = new THREE.MeshBasicMaterial({
@@ -493,25 +551,111 @@ export class World {
       marker.rotation.x = -Math.PI / 2;
       marker.position.y = 0.01;
       group.add(marker);
-      this.trashCans.push(group);
+      this.obstacleGroups[can.id] = group;
       this.scene.add(group);
     }
   }
-  updateObstacles(field: ObstacleField) {
-    this.trashCans.forEach((group, i) => {
-      const remaining = field.cooldowns[i];
+  updateObstacles(field: ObstacleField, kart: KartPhysics, dt: number) {
+    this.time += dt;
+    for (const { id, kind } of OBSTACLES) {
+      const group = this.obstacleGroups[id],
+        remaining = field.cooldowns[id],
+        { x, z, yaw } = field.positions[id];
+      if (kind === "bouncer") {
+        const carrying = field.carrier === id && kart.carry !== null;
+        group.visible = !field.destroyed[id];
+        group.position.set(x, 0.08, z);
+        const facing = carrying
+          ? Math.atan2(
+              kart.carry!.toX - kart.carry!.fromX,
+              kart.carry!.toZ - kart.carry!.fromZ,
+            )
+          : yaw;
+        // Turn the short way round instead of snapping to a new direction.
+        const turn = facing - group.rotation.y;
+        group.rotation.y +=
+          Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-8 * dt));
+        poseBouncer(this.bouncers.get(id)!, carrying, true, this.time);
+        continue;
+      }
+      group.position.set(x, 0.08, z);
+      group.rotation.y = yaw;
+      if (kind === "ice" || field.destroyed[id]) {
+        group.visible = remaining === 0;
+        group.rotation.z = 0;
+        continue;
+      }
       group.visible = remaining === 0 || remaining > C.trashCanRespawn - 0.65;
       group.rotation.z =
         remaining > 0
           ? Math.min(Math.PI / 2, (C.trashCanRespawn - remaining) * 5)
           : 0;
+    }
+  }
+  updateSandwiches(sandwiches: Sandwich[], dt: number) {
+    const live = new Set(sandwiches.map(({ id }) => id));
+    for (const [id, mesh] of this.sandwiches)
+      if (!live.has(id)) {
+        // Geometry and materials are shared between sandwiches.
+        this.scene.remove(mesh);
+        this.sandwiches.delete(id);
+      }
+    for (const { id, x, z, life } of sandwiches) {
+      let mesh = this.sandwiches.get(id);
+      if (!mesh) {
+        mesh = makeSandwich();
+        this.sandwiches.set(id, mesh);
+        this.scene.add(mesh);
+      }
+      const flown = 1 - life / C.sandwichLife;
+      mesh.position.set(x, 2 + flown * 1.2 - flown * flown * 2.6, z);
+      mesh.rotation.set(flown * 9, flown * 14, 0.4);
+    }
+    this.crumbs = this.crumbs.filter((piece) => {
+      piece.life -= dt;
+      piece.velocity.y -= 22 * dt;
+      piece.mesh.position.addScaledVector(piece.velocity, dt);
+      piece.mesh.rotation.x += 9 * dt;
+      piece.mesh.rotation.z += 7 * dt;
+      if (piece.life > 0) return true;
+      this.scene.remove(piece.mesh);
+      return false;
     });
   }
+  /** Lunch goes everywhere. */
+  splat({ x, z }: { x: number; z: number }) {
+    for (let i = 0; i < 16; i++) {
+      const mesh = makeCrumb(i),
+        angle = (i / 16) * Math.PI * 2;
+      mesh.position.set(x, 1.4, z);
+      this.scene.add(mesh);
+      this.crumbs.push({
+        mesh,
+        velocity: new THREE.Vector3(
+          Math.sin(angle) * (4 + (i % 3) * 2),
+          6 + (i % 4) * 2,
+          Math.cos(angle) * (4 + (i % 3) * 2),
+        ),
+        life: 0.9,
+      });
+    }
+  }
   draw(kart: KartPhysics, dt: number, snap = false) {
-    this.kart.position.set(kart.x, 0.06, kart.z);
+    this.kart.position.set(kart.x, 0.06 + kart.lift, kart.z);
+    if (this.kartShadow) this.kartShadow.position.y = 0.07 - kart.lift;
+    // Held during the spin, then tipped back over the shoulder to drink.
+    this.bottle.visible = kart.drinking;
+    if (kart.spinning) {
+      this.bottle.position.set(0.75, 1.7, 0.5);
+      this.bottle.rotation.set(0, 0, 0);
+    } else {
+      this.bottle.position.set(0.25, 2.45, 0.6);
+      this.bottle.rotation.set(0, 0, -1);
+    }
     this.kart.rotation.y = kart.yaw + kart.spinAngle;
     this.body.rotation.z =
-      -kart.steering * Math.min(Math.abs(kart.speed) / 38, 1) * 0.065;
+      -kart.steering * Math.min(Math.abs(kart.speed) / 38, 1) * 0.065 -
+      kart.sway * 0.12;
     this.frontWheels.forEach((w) => (w.rotation.y = kart.steering * 0.4));
     const forward = new THREE.Vector3(
       Math.sin(kart.yaw),

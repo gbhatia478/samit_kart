@@ -950,3 +950,93 @@ footer {
     display: none;
   }
 }
+
+/* Sandwiches and DEGENERATE MODE. */
+#degenerate {
+  width: max-content;
+  margin-top: 10px;
+  padding: 6px 12px;
+  border-radius: 20px;
+  background: #ff3d9a;
+  color: #26051a;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  text-shadow: none;
+}
+#shout {
+  position: absolute;
+  left: 50%;
+  /* Above the horizon, so the road ahead stays readable. */
+  top: 72px;
+  width: max-content;
+  max-width: 90%;
+  transform: translateX(-50%) rotate(-3deg);
+  padding: 8px 18px;
+  border: 3px solid #26343f;
+  border-radius: 16px;
+  background: white;
+  color: #c3202b;
+  font-size: 24px;
+  font-weight: 950;
+  font-style: italic;
+  text-align: center;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.1s;
+}
+#shout.show {
+  opacity: 1;
+}
+.pedal-pad {
+  position: relative;
+}
+.pedal-pad .throw-button {
+  position: absolute;
+  inset: auto 0 calc(100% + 12px);
+  width: auto;
+  height: 50px;
+  background: #e0a75eed;
+  border-color: #ffe2b5;
+  color: #35200a;
+}
+.pedal-pad .throw-button span {
+  margin: 0;
+  font-size: 11px;
+}
+.throw-button.pressed {
+  background: #ffc93c;
+  border-color: white;
+}
+.throw-button:disabled {
+  opacity: 0.5;
+}
+/* Make room for the Throw button above the pedals. */
+.touch-layout .speed {
+  bottom: calc(max(16px, env(safe-area-inset-bottom)) + 170px);
+}
+.touch-layout #notice {
+  bottom: calc(max(16px, env(safe-area-inset-bottom)) + 240px);
+}
+.touch-layout #shout {
+  top: calc(max(16px, env(safe-area-inset-top)) + 140px);
+  font-size: 18px;
+}
+.touch-layout #degenerate {
+  /* Beside the Recover button, not behind it. */
+  margin: 16px 0 0 72px;
+  padding: 5px 9px;
+  font-size: 9px;
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  .touch-layout .speed {
+    bottom: calc(max(12px, env(safe-area-inset-bottom)) + 166px);
+  }
+  .touch-layout #shout {
+    top: 12px;
+  }
+  .touch-layout #notice {
+    bottom: 26px;
+    max-width: 38%;
+  }
+}

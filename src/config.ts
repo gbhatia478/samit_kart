@@ -19,8 +19,37 @@ export const TUNING = {
   totalLaps: 3,
   countdown: 3,
   trashCanRadius: 0.95,
+  trashCanSpread: 7,
+  // Between a trash can and any other can or bag, so there is a way past.
+  trashCanSpacing: 12,
   trashCanRespawn: 4,
   spinDuration: 1.25,
   spinImmunity: 2.75,
   spinSpeedMultiplier: 0.25,
+  iceBagRadius: 0.75,
+  iceSpinDuration: 1,
+  drinkDuration: 1.5,
+  // After the drink: seconds of driving with unreliable steering.
+  wobbleDuration: 10,
+  wobbleStrength: 0.75,
+  wobbleSteeringResponse: 3.5,
+  bouncerRadius: 1.2,
+  bouncerWalkSpeed: 4,
+  // Furthest a bouncer strolls at once, as a share of the lap, and how wide.
+  bouncerRoam: 0.08,
+  bouncerRoamOffset: 7.5,
+  // A bouncer hit by a sandwich will not reappear right on top of the kart.
+  bouncerReturnDistance: 25,
+  // Carry time scales with how far the bouncer has to walk to the outside.
+  carryMinDuration: 3,
+  carryMaxDuration: 5,
+  carryHeight: 3.1,
+  carryDropOffset: 13,
+  carryDropAngle: 0.4,
+  destroyedRespawn: 15,
+  sandwichSpeed: 45,
+  sandwichLife: 1.1,
+  sandwichRadius: 0.9,
+  throwInterval: 2,
+  degenerateInterval: 0.4,
 } as const;
