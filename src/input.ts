@@ -8,13 +8,14 @@ export type DrivingInput = {
 export class Input {
   keys = new Set<string>();
   touch = new TouchState();
+  private autoAccelerate = false;
   private throwPressed = false;
   private touchButtons: HTMLButtonElement[] = [];
   constructor(
     onAction: (action: string) => void,
     private canThrow: () => boolean,
   ) {
-    const controls = [
+    const drivingKeys = [
       "KeyW",
       "KeyA",
       "KeyS",
@@ -23,6 +24,9 @@ export class Input {
       "ArrowDown",
       "ArrowLeft",
       "ArrowRight",
+    ];
+    const controls = [
+      ...drivingKeys,
       "Space",
       "KeyR",
       "KeyF",
@@ -38,6 +42,7 @@ export class Input {
       )
         return;
       e.preventDefault();
+      if (drivingKeys.includes(e.code)) this.autoAccelerate = false;
       if (e.code === "Space") {
         if (e.repeat || !this.canThrow()) return;
         this.throwPressed = true;
@@ -47,6 +52,9 @@ export class Input {
     });
     addEventListener("keyup", (e) => this.keys.delete(e.code));
     addEventListener("blur", () => this.clear());
+  }
+  useTouchDriving(enabled: boolean) {
+    this.autoAccelerate = enabled;
   }
   bindTouchControls(root: HTMLElement) {
     this.touchButtons = Array.from(
@@ -58,6 +66,7 @@ export class Input {
         if (event.button !== 0 || button.disabled || root.hidden) return;
         if (action === "throw" && !this.canThrow()) return;
         event.preventDefault();
+        this.useTouchDriving(true);
         this.touch.hold(event.pointerId, action);
         if (action === "throw") this.throwPressed = true;
         button.setPointerCapture(event.pointerId);
@@ -109,10 +118,14 @@ export class Input {
   }
   read(): DrivingInput {
     const touch = this.touch.read();
+    const brake =
+      touch.brake || this.keys.has("KeyS") || this.keys.has("ArrowDown");
     return {
       throttle:
-        touch.throttle || this.keys.has("KeyW") || this.keys.has("ArrowUp"),
-      brake: touch.brake || this.keys.has("KeyS") || this.keys.has("ArrowDown"),
+        (this.autoAccelerate && !brake) ||
+        this.keys.has("KeyW") ||
+        this.keys.has("ArrowUp"),
+      brake,
       left: touch.left || this.keys.has("KeyA") || this.keys.has("ArrowLeft"),
       right:
         touch.right || this.keys.has("KeyD") || this.keys.has("ArrowRight"),

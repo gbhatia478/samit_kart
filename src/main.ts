@@ -23,6 +23,7 @@ detectTouch();
 touchMedia.addEventListener("change", () => {
   detectTouch();
   input.clear();
+  input.useTouchDriving(touchMedia.matches);
 });
 
 const element = <T extends HTMLElement>(id: string) =>
@@ -126,7 +127,7 @@ function showNotice(text: string) {
 export const input = new Input(
   (action) => {
     if (!ready) return;
-    if (action === "KeyR") restart();
+    if (action === "KeyR") restart(false);
     if (action === "KeyP" || action === "Escape") togglePause();
     if (action === "KeyF") recoverKart();
   },
@@ -156,14 +157,19 @@ function bindTapAction(button: HTMLElement, action: () => void) {
   });
 }
 bindTapAction(recoverButton, recoverKart);
-element("menu-restart").onclick = () => ready && restart();
+function restartFromButton(event: MouseEvent) {
+  const touchStart = "pointerType" in event && event.pointerType === "touch";
+  if (ready) restart(touchMedia.matches || touchStart);
+}
+element("menu-restart").onclick = restartFromButton;
 // A resize/rotation can move a held button under the finger; release it safely.
 addEventListener("resize", () => input.clear());
 function focusGame() {
   game.focus({ preventScroll: true });
 }
-function restart() {
+function restart(touchDriving: boolean) {
   input.clear();
+  input.useTouchDriving(touchDriving);
   kart.reset();
   race.reset();
   obstacles.reset();
@@ -197,14 +203,14 @@ function togglePause() {
     race.phase === "paused" ? "Resume race" : "Pause race",
   );
 }
-startButton.onclick = () => {
+startButton.onclick = (event) => {
   if (race.phase === "paused") {
     togglePause();
     return;
   }
-  restart();
+  restartFromButton(event);
 };
-element("restart").onclick = () => ready && restart();
+element("restart").onclick = restartFromButton;
 bindTapAction(pauseButton, togglePause);
 addEventListener("blur", () => {
   if (race.phase === "racing" || race.phase === "countdown") togglePause();

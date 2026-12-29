@@ -658,16 +658,6 @@ footer {
 .pedal-pad .drive-button {
   width: clamp(64px, 18vw, 86px);
 }
-.go-button {
-  height: 92px;
-  background: #c8ff6ce8;
-  color: #1d381d;
-  border-color: #e1ffbc;
-}
-.go-button.pressed {
-  background: #98db43;
-  border-color: white;
-}
 .brake-button {
   color: #ffe4df;
   border-color: #ffb4a599;
@@ -988,21 +978,14 @@ footer {
 #shout.show {
   opacity: 1;
 }
-.pedal-pad {
-  position: relative;
-}
-.pedal-pad .throw-button {
-  position: absolute;
-  inset: auto 0 calc(100% + 12px);
-  width: auto;
-  height: 50px;
+.throw-button {
   background: #e0a75eed;
   border-color: #ffe2b5;
   color: #35200a;
 }
-.pedal-pad .throw-button span {
+.throw-button span {
   margin: 0;
-  font-size: 11px;
+  font-size: 9px;
 }
 .throw-button.pressed {
   background: #ffc93c;
@@ -1010,13 +993,6 @@ footer {
 }
 .throw-button:disabled {
   opacity: 0.5;
-}
-/* Make room for the Throw button above the pedals. */
-.touch-layout .speed {
-  bottom: calc(max(16px, env(safe-area-inset-bottom)) + 170px);
-}
-.touch-layout #notice {
-  bottom: calc(max(16px, env(safe-area-inset-bottom)) + 240px);
 }
 .touch-layout #shout {
   top: calc(max(16px, env(safe-area-inset-top)) + 140px);
@@ -1029,9 +1005,6 @@ footer {
   font-size: 9px;
 }
 @media (orientation: landscape) and (max-height: 540px) {
-  .touch-layout .speed {
-    bottom: calc(max(12px, env(safe-area-inset-bottom)) + 166px);
-  }
   .touch-layout #shout {
     top: 12px;
   }

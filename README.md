@@ -58,16 +58,16 @@ Bengali Tiger (a tiger onesie) or Samity Samit (a trash can). Gear never changes
 handling, and the browser remembers the choice. Outfit text lives in `GEAR` in
 `src/content.ts`, the list in `src/outfits.ts` and the costumes in `src/driver.ts`.
 
-On a phone or tablet, the game fills the screen and shows two-thumb controls:
-left/right on the left, **Go**, **Brake / Reverse** and **Throw sandwich** on the right. Hold Go to
-accelerate; hold Brake to stop, then reverse. You can steer and use a pedal at the
-same time. The on-screen **Recover** and **Pause** buttons work without a keyboard;
+On a phone or tablet, the kart accelerates automatically during the race. Steer
+with your left thumb and tap **Throw sandwich** with your right. Hold **Brake**
+to stop, then reverse. Releasing Brake resumes automatic acceleration. The
+on-screen **Recover** and **Pause** buttons work without a keyboard;
 pause also offers **Restart race**. Both portrait and landscape are supported,
 with space for notches and the home indicator. Portrait pulls the camera back to
 keep the road visible, and touch devices use lighter rendering. Rotate for a wider view.
 
 Releasing a finger, cancelling a touch, pausing, rotating, or switching apps clears
-held controls so acceleration cannot stay stuck on. Keyboard controls still work.
+held controls. Using a keyboard driving key switches to manual acceleration.
 
 Leaving the browser window pauses the race automatically.
 
