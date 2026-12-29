@@ -1,5 +1,5 @@
 import type { DrivingInput } from "./input";
-export type DrivingAction = Exclude<keyof DrivingInput, "throttle"> | "throw";
+export type DrivingAction = keyof DrivingInput | "throw";
 
 /** Each finger owns its own hold, including multiple fingers on one control. */
 export class TouchState {
@@ -16,9 +16,10 @@ export class TouchState {
   holds(action: DrivingAction) {
     return [...this.pointers.values()].includes(action);
   }
-  read(): Omit<DrivingInput, "throttle"> {
+  read(): DrivingInput {
     const held = new Set(this.pointers.values());
     return {
+      throttle: held.has("throttle"),
       brake: held.has("brake"),
       left: held.has("left"),
       right: held.has("right"),

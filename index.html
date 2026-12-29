@@ -94,6 +94,16 @@
           </div>
           <div class="pedal-pad">
             <button
+              class="drive-button throw-button"
+              id="throw"
+              data-drive="throw"
+              aria-label="Throw a sandwich"
+              aria-pressed="false"
+              disabled
+            >
+              <span>THROW SANDWICH</span>
+            </button>
+            <button
               class="drive-button brake-button"
               data-drive="brake"
               aria-label="Brake and reverse"
@@ -104,14 +114,14 @@
               ><span>BRAKE<small>HOLD TO REVERSE</small></span>
             </button>
             <button
-              class="drive-button throw-button"
-              id="throw"
-              data-drive="throw"
-              aria-label="Throw a sandwich"
+              class="drive-button go-button"
+              data-drive="throttle"
+              aria-label="Accelerate"
               aria-pressed="false"
-              disabled
             >
-              <span>THROW SANDWICH</span>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m5 15 7-7 7 7" /></svg
+              ><span>GO</span>
             </button>
           </div>
         </div>
@@ -148,8 +158,8 @@
               ><span><kbd>Space</kbd> Throw</span>
             </div>
             <p class="touch-help touch-only">
-              The kart accelerates automatically.<br />Steer with your left thumb.
-              Tap Throw or hold Brake with your right.
+              Left thumb steers. Right thumb holds Go.<br />Hold Brake to stop,
+              then reverse.
             </p>
             <div id="gear" role="group" aria-labelledby="gear-label" hidden>
               <span class="eyebrow" id="gear-label">SAMIT GEAR</span>
