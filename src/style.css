@@ -1000,11 +1000,11 @@ footer {
   top: 104px;
 }
 .touch-layout #ice-status {
-  top: calc(max(10px, env(safe-area-inset-top)) + 48px);
+  top: calc(max(10px, env(safe-area-inset-top)) + 80px);
   width: min(172px, calc(100% - 170px));
 }
 .touch-layout #game:has(#ice-status:not([hidden])) #shout {
-  top: calc(max(16px, env(safe-area-inset-top)) + 140px);
+  top: calc(max(10px, env(safe-area-inset-top)) + 170px);
 }
 /* Sandwiches and DEGENERATE MODE. */
 #degenerate {
