@@ -202,9 +202,9 @@ export class ObstacleField {
   }
   update(dt: number, kart: KartPhysics, fromX = kart.x, fromZ = kart.z) {
     this.advance(dt, kart);
-    if (kart.spinImmunity > 0 || Math.hypot(kart.vx, kart.vz) < 1.5)
-      return null;
+    if (Math.hypot(kart.vx, kart.vz) < 1.5) return null;
     for (const obstacle of OBSTACLES) {
+      if (kart.spinImmunity > 0 && obstacle.kind !== "ice") continue;
       if (this.cooldowns[obstacle.id] > 0) continue;
       const distance = sweptDistance(
         this.positions[obstacle.id],
@@ -223,7 +223,7 @@ export class ObstacleField {
   }
   private collide(obstacle: Obstacle, kart: KartPhysics) {
     if (obstacle.kind === "can") return kart.spinOut();
-    if (obstacle.kind === "ice") return kart.drinkIce();
+    if (obstacle.kind === "ice") return kart.hitIce();
     if (!kart.grab()) return false;
     this.carrier = obstacle.id;
     return true;

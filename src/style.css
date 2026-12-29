@@ -951,6 +951,61 @@ footer {
   }
 }
 
+/* ICE countdown and screen reader announcements. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+#ice-status {
+  position: absolute;
+  top: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 172px;
+  padding: 6px 8px;
+  border: 1px solid #b6e9ff;
+  border-radius: 12px;
+  background: #102b42;
+  color: #f4fbff;
+  text-align: center;
+  text-shadow: none;
+  line-height: 1.25;
+}
+#ice-status strong {
+  color: #b6e9ff;
+  letter-spacing: 1.2px;
+}
+#ice-time {
+  margin-left: 6px;
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+#ice-detail {
+  display: block;
+  font-size: 11px;
+}
+#ice-rapid {
+  color: #b6e9ff;
+  font-size: 10px;
+}
+#game:has(#ice-status:not([hidden])) #quip {
+  visibility: hidden;
+}
+#game:has(#ice-status:not([hidden])) #shout {
+  top: 104px;
+}
+.touch-layout #ice-status {
+  top: calc(max(10px, env(safe-area-inset-top)) + 48px);
+  width: min(172px, calc(100% - 170px));
+}
+.touch-layout #game:has(#ice-status:not([hidden])) #shout {
+  top: calc(max(16px, env(safe-area-inset-top)) + 140px);
+}
 /* Sandwiches and DEGENERATE MODE. */
 #degenerate {
   width: max-content;
@@ -1029,6 +1084,12 @@ footer {
   font-size: 9px;
 }
 @media (orientation: landscape) and (max-height: 540px) {
+  .touch-layout #ice-status {
+    top: max(12px, env(safe-area-inset-top));
+  }
+  .touch-layout #game:has(#ice-status:not([hidden])) #shout {
+    top: calc(max(12px, env(safe-area-inset-top)) + 80px);
+  }
   .touch-layout .speed {
     bottom: calc(max(12px, env(safe-area-inset-bottom)) + 166px);
   }

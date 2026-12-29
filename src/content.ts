@@ -10,12 +10,6 @@ export const QUIPS = {
   recover: "Back on track. The excuses remain intact.",
   trashHit: "Trash can: 1. Samit: still spinning.",
   trashSpin: "The trash can punches back.",
-  iceHit: "ICE in a brown bag! Rules are rules. Drink up.",
-  iceSpin: "“Who leaves a perfectly good bag here?”",
-  drinking: "Chug first. Drive later.",
-  degenerate:
-    "ICED - DEGENERATE! The steering has its own ideas. Hold to throw.",
-  wobbling: "“I’m driving perfectly straight. The road isn’t.”",
   sober: "Steering restored. Judgement still pending.",
   bouncerHit: "The bouncer has reviewed your entry. Denied.",
   carried: "“I’m on the list. Check again.”",

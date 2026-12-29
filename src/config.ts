@@ -28,8 +28,7 @@ export const TUNING = {
   spinSpeedMultiplier: 0.25,
   iceBagRadius: 0.75,
   iceSpinDuration: 1,
-  drinkDuration: 1.5,
-  // After the drink: seconds of driving with unreliable steering.
+  // Seconds of driving with unreliable steering added per ICE.
   wobbleDuration: 10,
   wobbleStrength: 0.75,
   wobbleSteeringResponse: 3.5,

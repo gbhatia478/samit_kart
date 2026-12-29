@@ -32,6 +32,11 @@ const game = element("game"),
   startButton = element<HTMLButtonElement>("start");
 const countdown = element("countdown"),
   notice = element("notice"),
+  iceStatus = element("ice-status"),
+  iceTime = element("ice-time"),
+  iceDetail = element("ice-detail"),
+  iceRapid = element("ice-rapid"),
+  iceAnnouncement = element("ice-announcement"),
   pauseButton = element<HTMLButtonElement>("pause"),
   recoverButton = element<HTMLButtonElement>("recover"),
   throwButton = element<HTMLButtonElement>("throw");
@@ -53,6 +58,7 @@ let portraits = new Map<Outfit["id"], string>();
 const gear = element("gear"),
   gearOptions = element("gear-options");
 let noticeUntil = 0,
+  iceBonusUntil = 0,
   lastWallNotice = -10,
   previousLap = 1,
   ready = true;
@@ -168,7 +174,8 @@ function restart() {
   race.reset();
   obstacles.reset();
   launcher.reset();
-  wobbling = false;
+  iceBonusUntil = 0;
+  iceAnnouncement.textContent = "";
   shoutUntil = -1;
   previousLap = 1;
   lastWallNotice = -10;
@@ -280,42 +287,39 @@ function updateUI() {
         ? "EXCUSES SUBMITTED"
         : kart.carry
           ? "ESCORTED OUT · NOTHING TO SEE HERE"
-          : kart.drinking
-            ? "ICED · DRINK UP"
-            : kart.spinning
-              ? "SPIN OUT · THE CAN WINS"
-              : kart.offRoad
-                ? "GRASS · EASY ON THE THROTTLE"
-                : kart.wobbling
-                  ? "ICED · STEER AGAINST IT"
-                  : kart.speed < -0.5
-                    ? "REVERSE · BOLD STRATEGY"
-                    : "ON TRACK · YOU GOT THIS";
+          : kart.spinning && !kart.iceSpinning
+            ? "SPIN OUT · THE CAN WINS"
+            : kart.offRoad
+              ? "GRASS · EASY ON THE THROTTLE"
+              : kart.speed < -0.5
+                ? "REVERSE · BOLD STRATEGY"
+                : "ON TRACK · YOU GOT THIS";
   const degenerate = launcher.isDegenerate(race.lap);
-  element("degenerate").hidden = !driving || !(degenerate || kart.wobbling);
-  // The wobble can outlast the lap; the faster throwing cannot.
-  element("degenerate").textContent = kart.wobbling
-    ? `${degenerate ? "ICED - DEGENERATE" : "ICED"} · ${Math.ceil(kart.wobbleRemaining)}s`
-    : "DEGENERATE MODE";
+  element("degenerate").hidden = !racing || !degenerate || kart.wobbling;
+  iceStatus.hidden = !racing || !kart.wobbling;
+  iceRapid.hidden = !degenerate;
+  if (!iceStatus.hidden) {
+    const seconds = `${Math.ceil(kart.wobbleRemaining)}s`;
+    if (iceTime.textContent !== seconds) iceTime.textContent = seconds;
+    const detail =
+      race.elapsed < iceBonusUntil
+        ? `+${TUNING.wobbleDuration}s added · Steering wobbles`
+        : "Steering wobbles";
+    if (iceDetail.textContent !== detail) iceDetail.textContent = detail;
+  }
   element("shout").classList.toggle(
     "show",
     driving && race.elapsed < shoutUntil,
   );
   element("quip").textContent = kart.carry
     ? QUIPS.carried
-    : kart.drinking
-      ? kart.spinning
-        ? QUIPS.iceSpin
-        : QUIPS.drinking
-      : kart.spinning
-        ? QUIPS.trashSpin
-        : kart.offRoad
-          ? QUIPS.grass
-          : kart.wobbling
-            ? QUIPS.wobbling
-            : race.phase === "finished"
-              ? QUIPS.finish
-              : QUIPS.road[Math.floor(race.elapsed / 16) % QUIPS.road.length];
+    : kart.spinning && !kart.iceSpinning
+      ? QUIPS.trashSpin
+      : kart.offRoad
+        ? QUIPS.grass
+        : race.phase === "finished"
+          ? QUIPS.finish
+          : QUIPS.road[Math.floor(race.elapsed / 16) % QUIPS.road.length];
   countdown.textContent =
     race.phase === "countdown"
       ? Math.ceil(race.remaining).toString()
@@ -340,8 +344,6 @@ function updateUI() {
   if (performance.now() > noticeUntil) notice.classList.remove("show");
   drawMap();
 }
-let drinking = false;
-let wobbling = false;
 let last = performance.now(),
   accumulator = 0;
 function frame(now: number) {
@@ -353,26 +355,28 @@ function frame(now: number) {
     if (state === "racing") {
       const fromX = kart.x,
         fromZ = kart.z;
+      const wasWobbling = kart.wobbling;
       kart.update(TUNING.fixedStep, input.read());
+      const stackingIce = kart.wobbling;
       const hit = obstacles.update(TUNING.fixedStep, kart, fromX, fromZ);
       if (hit !== null) {
         const { kind } = OBSTACLES[hit];
-        if (kind === "ice") launcher.activate(race.lap);
-        showNotice(
-          kind === "ice"
-            ? QUIPS.iceHit
-            : kind === "bouncer"
-              ? QUIPS.bouncerHit
-              : QUIPS.trashHit,
-        );
+        if (kind === "ice") {
+          launcher.activate(race.lap);
+          if (stackingIce) iceBonusUntil = race.elapsed + 2.6;
+          const seconds = Math.ceil(kart.wobbleRemaining);
+          iceAnnouncement.textContent = stackingIce
+            ? `Iced again. ${TUNING.wobbleDuration} seconds added. ${seconds} seconds of unsteady steering left.`
+            : `Iced. Steering wobbles for ${seconds} seconds of driving. Hold Throw or Space for rapid fire this lap.`;
+        } else {
+          showNotice(kind === "bouncer" ? QUIPS.bouncerHit : QUIPS.trashHit);
+        }
       }
-      const wasDrinking = drinking;
-      drinking = kart.drinking;
-      if (wasDrinking && !drinking && launcher.isDegenerate(race.lap))
-        showNotice(QUIPS.degenerate);
-      const wasWobbling = wobbling;
-      wobbling = kart.wobbling;
-      if (wasWobbling && !wobbling) showNotice(QUIPS.sober);
+      if (wasWobbling && !kart.wobbling) {
+        iceBonusUntil = 0;
+        iceAnnouncement.textContent = QUIPS.sober;
+        showNotice(QUIPS.sober);
+      }
       const { thrown, destroyed } = launcher.update(
         TUNING.fixedStep,
         kart,

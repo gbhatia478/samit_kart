@@ -58,25 +58,32 @@ test("14 bags, 14 bouncers and 11 cans, with bags and bouncers spaced out at the
       assert.ok(Math.hypot(obstacle.x - other.x, obstacle.z - other.z) > 9);
   });
 });
-test("an ice spins the kart once, then blocks the throttle until it is finished", () => {
-  const { kart } = driveInto(ICE_BAGS[0]);
+test("an ICE plays one visual spin while steering, throttle and throwing stay available", () => {
+  const { kart, field } = driveInto(ICE_BAGS[0]);
+  assert.equal(kart.iceSpinning, true);
+  assert.equal(new SandwichLauncher().update(STEP, kart, field, tap, 1).thrown, true);
+  const speed = kart.speed;
+  kart.update(STEP, { ...throttle, left: true });
+  assert.ok(kart.speed > speed);
+  assert.ok(kart.steering > 0);
   let turned = 0;
   while (kart.spinning) {
     kart.update(STEP, throttle);
     turned = Math.max(turned, kart.spinAngle);
   }
   assert.ok(turned > Math.PI * 1.9 && turned <= Math.PI * 2);
-  assert.equal(kart.drinking, true);
-  const speed = kart.speed;
-  let seconds = 0;
-  while (kart.drinking) {
-    kart.update(STEP, throttle);
-    seconds += STEP;
-  }
-  assert.ok(Math.abs(seconds - TUNING.drinkDuration) < 0.02);
-  assert.ok(kart.speed <= speed);
-  kart.update(STEP, throttle);
-  assert.equal(kart.busy, false);
+  assert.equal(kart.iceSpinning, false);
+  assert.equal(kart.wobbling, true);
+});
+test("a second ICE with five seconds left adds ten seconds", () => {
+  const { kart, field } = driveInto(ICE_BAGS[0]);
+  const second = ICE_BAGS[1];
+  kart.wobbleRemaining = 5;
+  field.cooldowns[second.id] = 0;
+  Object.assign(kart, field.positions[second.id]);
+  assert.equal(field.update(STEP, kart), second.id);
+  assert.equal(kart.wobbleRemaining, 15);
+  assert.equal(field.update(STEP, kart), null, "one bag cannot add time twice");
 });
 test("every bouncer takes 3 to 5 seconds, longer from further inside", () => {
   const durations = BOUNCERS.map((bouncer) => {
@@ -120,8 +127,8 @@ test("DEGENERATE MODE throws five every two seconds while held, and only for its
   launcher.reset();
   assert.equal(launcher.isDegenerate(2), false);
 });
-test("Samit cannot throw while spinning, drinking or being carried", () => {
-  for (const obstacle of [TRASH_CANS[0], ICE_BAGS[0], BOUNCERS[0]]) {
+test("Samit cannot throw during a trash-can spin or while being carried", () => {
+  for (const obstacle of [TRASH_CANS[0], BOUNCERS[0]]) {
     const { kart, field } = driveInto(obstacle);
     const launcher = new SandwichLauncher();
     while (kart.busy) {
@@ -165,7 +172,7 @@ test("a sandwich destroys each kind of obstacle, clearing the way until it retur
     assert.equal(field.destroyed[obstacle.id], false);
   }
 });
-test("restart clears a carry, a drink, sandwiches and destroyed obstacles", () => {
+test("restart clears a carry and resets the obstacles", () => {
   const { kart, field } = driveInto(BOUNCERS[0]);
   kart.update(0.5, coast);
   kart.reset();
@@ -242,8 +249,6 @@ test("a sandwiched bouncer waits for the kart to move on before returning", () =
 });
 test("after an ice the kart strays for ten seconds of driving, then behaves", () => {
   const { kart } = driveInto(ICE_BAGS[0]);
-  assert.equal(kart.wobbling, false);
-  while (kart.busy) kart.update(STEP, coast);
   assert.equal(kart.wobbling, true);
   let seconds = 0,
     left = 0,
@@ -263,8 +268,7 @@ test("after an ice the kart strays for ten seconds of driving, then behaves", ()
 });
 test("being parked does not spend the ICE steering penalty", () => {
   const kart = new KartPhysics();
-  kart.drinkIce();
-  while (kart.busy) kart.update(STEP, coast);
+  kart.hitIce();
   const before = { x: kart.x, z: kart.z, remaining: kart.wobbleRemaining };
   for (let i = 0; i < 120 * 11; i++) kart.update(STEP, coast);
   assert.deepEqual(

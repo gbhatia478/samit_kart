@@ -34,10 +34,9 @@ chase camera stays steady. Brief collision immunity prevents chain hits. Cans re
 after four seconds, and restart brings them all back in new places. Pause freezes their
 timers along with the race. After the finish line the kart brakes to a stop by itself.
 
-Fourteen brown paper bags each hide an ICE. Hit one and the kart spins once, then Samit
-has to finish the drink for 1.5 seconds with no throttle. After that comes
-**ICED - DEGENERATE**: for 10 seconds of driving the steering responds more slowly and
-drifts on its own, so the kart weaves unless you steer against it.
+Fourteen brown paper bags each hide an ICE. Hit one and the kart spins once while
+you keep driving. Each hit adds 10 seconds of driving with unsteady steering.
+The **ICED** countdown shows the time left and calls out the extra time on repeat hits.
 
 Fourteen bouncers wander the circuit in random directions, different every race. Each
 can lift the kart and carry it to the grass on the outside of the circuit, which takes
@@ -46,7 +45,7 @@ three to five seconds depending on how far they have to walk. Then they wander o
 Throw sandwiches to destroy any obstacle for 15 seconds. Normally each tap throws one,
 at most one every two seconds. Hitting an ICE also starts **DEGENERATE MODE** for the
 rest of that lap: up to five every two seconds, including while holding the button.
-Samit cannot throw while spinning, drinking or being carried. Counts, speeds and timings
+Samit cannot throw during a trash-can spin or while being carried. Counts, speeds and timings
 are in `src/config.ts` and `src/obstacles.ts`.
 
 The driver is a stylized geometric likeness based on the supplied reference photos:

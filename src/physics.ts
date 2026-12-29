@@ -24,16 +24,17 @@ export class KartPhysics {
   spinRemaining = 0;
   spinAngle = 0;
   spinImmunity = 0;
-  drinkRemaining = 0;
   /** Seconds of unreliable steering left. Only counts down while driving. */
   wobbleRemaining = 0;
   /** What the kart is adding to the player's steering, from -1 to 1. */
   sway = 0;
   private wobblePhase = 0;
+  private wobbleElapsed = 0;
   carry: Carry | null = null;
   lift = 0;
   private spinLength: number = C.spinDuration;
   private spinTurns = 2;
+  private spinLocksDriving = true;
   constructor(private random: () => number = Math.random) {}
   get spinning() {
     return this.spinRemaining > 0;
@@ -41,18 +42,22 @@ export class KartPhysics {
   get wobbling() {
     return this.wobbleRemaining > 0;
   }
-  get drinking() {
-    return this.drinkRemaining > 0;
+  get iceSpinning() {
+    return this.spinning && !this.spinLocksDriving;
   }
   /** Samit's hands are full, so no sandwiches. */
   get busy() {
-    return this.spinning || this.drinking || this.carry !== null;
+    return (this.spinning && this.spinLocksDriving) || this.carry !== null;
   }
-  /** One full spin, then a mandatory drink with no throttle. */
-  drinkIce() {
-    if (!this.spinOut(1, C.iceSpinDuration)) return false;
-    this.drinkRemaining = C.drinkDuration;
-    this.spinImmunity += C.drinkDuration;
+  /** Each bag adds driving time. The ICE spin only affects the kart model. */
+  hitIce() {
+    if (this.carry) return false;
+    if (!this.spinning) this.startSpin(1, C.iceSpinDuration, false);
+    if (!this.wobbling) {
+      this.wobbleElapsed = 0;
+      this.wobblePhase = this.random() * Math.PI * 2;
+    }
+    this.wobbleRemaining += C.wobbleDuration;
     return true;
   }
   /** A bouncer lifts the kart and walks it to the outside edge of the course. */
@@ -104,15 +109,10 @@ export class KartPhysics {
     this.lift = 0;
     this.spinImmunity = C.spinImmunity;
   }
-  private startWobble() {
-    this.drinkRemaining = 0;
-    this.wobbleRemaining = C.wobbleDuration;
-    // Different every time, so it cannot be learned.
-    this.wobblePhase = this.random() * Math.PI * 2;
-  }
   private updateWobble(dt: number) {
     this.wobbleRemaining = Math.max(0, this.wobbleRemaining - dt);
-    const time = C.wobbleDuration - this.wobbleRemaining;
+    this.wobbleElapsed += dt;
+    const time = this.wobbleElapsed;
     // Two overlapping waves drift without an obvious rhythm. Fades in and out.
     const fade = Math.min(1, time, this.wobbleRemaining);
     this.sway =
@@ -122,17 +122,20 @@ export class KartPhysics {
         0.35 * Math.sin(time * 3.1 + this.wobblePhase * 2));
   }
   private clearMishaps() {
-    this.drinkRemaining = 0;
     this.carry = null;
     this.lift = 0;
   }
-  spinOut(turns = 2, duration: number = C.spinDuration) {
-    if (this.spinImmunity > 0) return false;
+  private startSpin(turns: number, duration: number, locksDriving: boolean) {
     this.spinTurns = turns;
     this.spinLength = duration;
     this.spinRemaining = duration;
+    this.spinLocksDriving = locksDriving;
     this.spinImmunity = C.spinImmunity;
     this.spinAngle = 0;
+  }
+  spinOut() {
+    if (this.spinImmunity > 0) return false;
+    this.startSpin(2, C.spinDuration, true);
     this.speed *= C.spinSpeedMultiplier;
     this.vx *= C.spinSpeedMultiplier;
     this.vz *= C.spinSpeedMultiplier;
@@ -157,8 +160,6 @@ export class KartPhysics {
     this.spinImmunity = 0;
   }
   recover() {
-    // Recovering skips the rest of the drink, not its effects.
-    if (this.drinking) this.startWobble();
     this.clearMishaps();
     const p = nearestTrack(this.x, this.z);
     this.x = p.x;
@@ -200,20 +201,18 @@ export class KartPhysics {
       this.spinAngle = this.spinning
         ? Math.PI * 2 * this.spinTurns * (1 - (1 - progress) ** 2)
         : 0;
-      const damping = Math.exp(-2.5 * dt);
-      this.speed *= damping;
-      this.vx *= damping;
-      this.vz *= damping;
-      this.x += this.vx * dt;
-      this.z += this.vz * dt;
-      this.contain();
-      return;
+      if (this.spinLocksDriving) {
+        const damping = Math.exp(-2.5 * dt);
+        this.speed *= damping;
+        this.vx *= damping;
+        this.vz *= damping;
+        this.x += this.vx * dt;
+        this.z += this.vz * dt;
+        this.contain();
+        return;
+      }
     }
-    if (this.drinking) {
-      this.drinkRemaining = Math.max(0, this.drinkRemaining - dt);
-      input = { ...input, throttle: false };
-      if (!this.drinking) this.startWobble();
-    } else if (this.wobbling && Math.hypot(this.vx, this.vz) > 0.1) {
+    if (this.wobbling && Math.hypot(this.vx, this.vz) > 0.1) {
       this.updateWobble(dt);
     }
     const steer = Math.max(

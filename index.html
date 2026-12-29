@@ -48,6 +48,11 @@
             <div class="best-label">BEST LAP <b id="best">—</b></div>
           </div>
           <div id="quip">Confidence: 100%. Evidence: pending.</div>
+          <div id="ice-status" role="group" aria-label="ICE steering penalty" hidden>
+            <div><strong>ICED</strong> <b id="ice-time"></b></div>
+            <span id="ice-detail">Steering wobbles</span>
+            <small id="ice-rapid">Rapid fire this lap</small>
+          </div>
           <canvas
             id="minimap"
             width="200"
@@ -182,6 +187,7 @@
         <div id="shout" aria-hidden="true"></div>
         <div id="countdown" aria-live="polite"></div>
         <div id="notice" role="status" aria-live="polite"></div>
+        <div id="ice-announcement" class="visually-hidden" role="status"></div>
       </section>
       <footer>
         <div class="track-label">

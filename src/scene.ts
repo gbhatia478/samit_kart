@@ -472,6 +472,7 @@ export class World {
     this.bottle.visible = false;
     // Oversized, so it reads from behind the kart.
     this.bottle.scale.setScalar(1.5);
+    this.bottle.position.set(0.75, 1.7, 0.5);
     this.body.add(this.bottle);
   }
   private addObstacle(
@@ -643,15 +644,7 @@ export class World {
   draw(kart: KartPhysics, dt: number, snap = false) {
     this.kart.position.set(kart.x, 0.06 + kart.lift, kart.z);
     if (this.kartShadow) this.kartShadow.position.y = 0.07 - kart.lift;
-    // Held during the spin, then tipped back over the shoulder to drink.
-    this.bottle.visible = kart.drinking;
-    if (kart.spinning) {
-      this.bottle.position.set(0.75, 1.7, 0.5);
-      this.bottle.rotation.set(0, 0, 0);
-    } else {
-      this.bottle.position.set(0.25, 2.45, 0.6);
-      this.bottle.rotation.set(0, 0, -1);
-    }
+    this.bottle.visible = kart.iceSpinning;
     this.kart.rotation.y = kart.yaw + kart.spinAngle;
     this.body.rotation.z =
       -kart.steering * Math.min(Math.abs(kart.speed) / 38, 1) * 0.065 -
