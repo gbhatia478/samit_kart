@@ -28,6 +28,7 @@ touchMedia.addEventListener("change", () => {
 
 const element = <T extends HTMLElement>(id: string) =>
   document.getElementById(id) as T;
+element("lap-total").textContent = String(TUNING.totalLaps);
 element("donut-limit").textContent = String(TUNING.donutLimit);
 const game = element("game"),
   overlay = element("overlay"),
@@ -35,12 +36,9 @@ const game = element("game"),
 const countdown = element("countdown"),
   notice = element("notice"),
   donutCount = element("donut-count"),
-  donutLoss = element("donut-loss"),
   donutMeter = element("donut-meter"),
   iceStatus = element("ice-status"),
   iceTime = element("ice-time"),
-  iceDetail = element("ice-detail"),
-  iceRapid = element("ice-rapid"),
   iceAnnouncement = element("ice-announcement"),
   pauseButton = element<HTMLButtonElement>("pause"),
   recoverButton = element<HTMLButtonElement>("recover"),
@@ -65,8 +63,6 @@ const gear = element("gear"),
   gearOptions = element("gear-options");
 let noticeUntil = 0,
   lossUntil = 0,
-  iceBonusUntil = 0,
-  lastWallNotice = -10,
   previousLap = 1,
   ready = true;
 try {
@@ -116,12 +112,9 @@ function buildGearPicker() {
 function showOutfit() {
   element("driver-tagline").textContent = outfit.tagline;
   const portrait = portraits.get(outfit.id);
-  document
-    .querySelectorAll<HTMLImageElement>(".driver-portrait")
-    .forEach((image) => {
-      if (portrait) image.src = portrait;
-      image.alt = `Samit wearing ${outfit.name} gear`;
-    });
+  const image = document.querySelector<HTMLImageElement>(".driver-portrait")!;
+  if (portrait) image.src = portrait;
+  image.alt = `Samit wearing ${outfit.name} gear`;
   gearOptions
     .querySelectorAll<HTMLButtonElement>(".gear-option")
     .forEach((button) =>
@@ -135,10 +128,6 @@ function showNotice(text: string) {
   notice.textContent = text;
   noticeUntil = performance.now() + 2600;
   notice.classList.add("show");
-}
-function showDonutLoss(count: number) {
-  donutLoss.textContent = QUIPS.donutLoss(count);
-  lossUntil = race.elapsed + 1.8;
 }
 export const input = new Input(
   (action) => {
@@ -186,13 +175,12 @@ function restart() {
   obstacles.reset();
   donuts.reset();
   lossUntil = 0;
+  notice.classList.remove("show");
   world.scatterDonuts(kart, 0);
   launcher.reset();
-  iceBonusUntil = 0;
   iceAnnouncement.textContent = "";
   shoutUntil = -1;
   previousLap = 1;
-  lastWallNotice = -10;
   pauseButton.setAttribute("aria-label", "Pause race");
   overlay.classList.add("hidden");
   world.draw(kart, 0, true);
@@ -286,62 +274,25 @@ function updateUI() {
   document.body.classList.toggle("race-active", driving);
   pauseButton.disabled = !driving && race.phase !== "paused";
   const showingLoss = racing && race.elapsed < lossUntil;
-  donutLoss.hidden = !showingLoss;
   donutMeter.classList.toggle("lost", showingLoss && kart.donuts === 0);
   const count = String(kart.donuts);
   if (donutCount.textContent !== count) {
     donutCount.textContent = count;
     donutMeter.classList.toggle("full", kart.donuts === TUNING.donutLimit);
   }
-  element("speed").textContent = Math.round(
-    Math.hypot(kart.vx, kart.vz) * 3.6,
-  ).toString();
-  element("speed-fill").style.width =
-    `${Math.min(100, (Math.abs(kart.speed) / kart.topSpeed) * 100)}%`;
   element("lap").textContent = race.lap.toString();
   element("timer").textContent = formatTime(race.elapsed);
   element("best").textContent =
     race.best === null ? "—" : formatTime(race.best);
-  element("surface").textContent =
-    race.phase === "ready"
-      ? "READY TO ROLL"
-      : race.phase === "finished"
-        ? "EXCUSES SUBMITTED"
-        : kart.carry
-          ? "ESCORTED OUT · NOTHING TO SEE HERE"
-          : kart.spinning && !kart.iceSpinning
-            ? "SPIN OUT · THE CAN WINS"
-            : kart.offRoad
-              ? "GRASS · EASY ON THE THROTTLE"
-              : kart.speed < -0.5
-                ? "REVERSE · BOLD STRATEGY"
-                : "ON TRACK · YOU GOT THIS";
-  const degenerate = launcher.isDegenerate(race.lap);
-  element("degenerate").hidden = !racing || !degenerate || kart.wobbling;
   iceStatus.hidden = !racing || !kart.wobbling;
-  iceRapid.hidden = !degenerate;
   if (!iceStatus.hidden) {
     const seconds = `${Math.ceil(kart.wobbleRemaining)}s`;
     if (iceTime.textContent !== seconds) iceTime.textContent = seconds;
-    const detail =
-      race.elapsed < iceBonusUntil
-        ? `+${TUNING.wobbleDuration}s added · Steering wobbles`
-        : "Steering wobbles";
-    if (iceDetail.textContent !== detail) iceDetail.textContent = detail;
   }
   element("shout").classList.toggle(
     "show",
     driving && race.elapsed < shoutUntil,
   );
-  element("quip").textContent = kart.carry
-    ? QUIPS.carried
-    : kart.spinning && !kart.iceSpinning
-      ? QUIPS.trashSpin
-      : kart.offRoad
-        ? QUIPS.grass
-        : race.phase === "finished"
-          ? QUIPS.finish
-          : QUIPS.road[Math.floor(race.elapsed / 16) % QUIPS.road.length];
   countdown.textContent =
     race.phase === "countdown"
       ? Math.ceil(race.remaining).toString()
@@ -381,33 +332,18 @@ function frame(now: number) {
       const wasWobbling = kart.wobbling;
       const previousDonuts = kart.donuts;
       kart.update(TUNING.fixedStep, input.read());
-      const stackingIce = kart.wobbling;
       const hit = obstacles.update(TUNING.fixedStep, kart, fromX, fromZ);
-      if (hit !== null) {
-        const { kind } = OBSTACLES[hit];
-        if (kind === "ice") {
-          launcher.activate(race.lap);
-          if (stackingIce) iceBonusUntil = race.elapsed + 2.6;
-          const seconds = Math.ceil(kart.wobbleRemaining);
-          iceAnnouncement.textContent = stackingIce
-            ? `Iced again. ${TUNING.wobbleDuration} seconds added. ${seconds} seconds of unsteady steering left.`
-            : `Iced. Steering wobbles for ${seconds} seconds of driving. Hold Throw or Space for rapid fire this lap.`;
-        } else {
-          showNotice(kind === "bouncer" ? QUIPS.bouncerHit : QUIPS.trashHit);
-        }
+      if (hit !== null && OBSTACLES[hit].kind === "ice") {
+        launcher.activate(race.lap);
+        iceAnnouncement.textContent = `Iced ${Math.ceil(kart.wobbleRemaining)} seconds`;
       }
       donuts.update(TUNING.fixedStep, kart, fromX, fromZ);
-      if (kart.donuts > previousDonuts) {
-        const limit = Math.round(kart.topSpeed * 3.6);
-        showNotice(`Chocolate donut · Top speed ${limit} km/h`);
-      } else if (kart.donuts < previousDonuts) {
+      if (kart.donuts < previousDonuts) {
         world.scatterDonuts(kart, previousDonuts);
-        showDonutLoss(previousDonuts);
+        lossUntil = race.elapsed + 1.8;
       }
       if (wasWobbling && !kart.wobbling) {
-        iceBonusUntil = 0;
         iceAnnouncement.textContent = QUIPS.sober;
-        showNotice(QUIPS.sober);
       }
       const { thrown, destroyed } = launcher.update(
         TUNING.fixedStep,
@@ -417,14 +353,7 @@ function frame(now: number) {
         race.lap,
       );
       if (thrown) shoutUntil = race.elapsed + 0.9;
-      for (const id of destroyed) {
-        world.splat(obstacles.positions[id]);
-        showNotice(QUIPS.destroyed);
-      }
-      if (kart.hitWall && race.elapsed - lastWallNotice > 2) {
-        showNotice(QUIPS.wall);
-        lastWallNotice = race.elapsed;
-      }
+      for (const id of destroyed) world.splat(obstacles.positions[id]);
     } else if (state === "finished") {
       // Keep the world alive behind the results, but out of harm's way.
       kart.rollToStop(TUNING.fixedStep);

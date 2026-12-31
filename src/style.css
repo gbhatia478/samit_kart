@@ -124,7 +124,7 @@ h1 {
 }
 .hud {
   pointer-events: none;
-  text-shadow: 0 2px 7px #15233960;
+  text-shadow: 0 1px 3px #152339a3, 0 2px 7px #15233980;
 }
 .left-hud,
 .right-hud {
@@ -155,12 +155,6 @@ h1 {
   font-size: 15px;
   margin-left: 8px;
 }
-#surface {
-  font-size: 9px;
-  letter-spacing: 1.5px;
-  font-weight: 800;
-  color: #fff4cf;
-}
 #timer {
   font-size: 32px;
   font-weight: 800;
@@ -177,21 +171,6 @@ h1 {
 .best-label b {
   margin-left: 10px;
 }
-#quip {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  top: 28px;
-  background: #fff4d5;
-  color: #54432d;
-  padding: 10px 18px;
-  border-radius: 30px;
-  text-shadow: none;
-  font-weight: 700;
-  font-size: 12px;
-  white-space: nowrap;
-  box-shadow: 0 4px 0 #0001;
-}
 #minimap {
   position: absolute;
   left: 20px;
@@ -199,14 +178,10 @@ h1 {
   width: 170px;
   height: 136px;
 }
-.speed {
+#donut-meter {
   position: absolute;
   right: 32px;
   bottom: 30px;
-  text-align: right;
-  min-width: 150px;
-}
-#donut-meter {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -218,7 +193,6 @@ h1 {
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   text-shadow: none;
-  margin-bottom: 6px;
 }
 #donut-count {
   font-size: 16px;
@@ -231,70 +205,12 @@ h1 {
   color: #fff;
   box-shadow: 0 0 0 2px #ffd8a0;
 }
-#donut-loss {
-  position: absolute;
-  bottom: 12%;
-  left: 50%;
-  transform: translateX(-50%);
-  white-space: nowrap;
-  font-weight: 950;
-  font-style: italic;
-  font-size: clamp(18px, 3vw, 28px);
-  line-height: 1.2;
-  color: white;
-  background: #b32e23;
-  border: 2px solid #fff3d6;
-  box-shadow: 0 4px 0 #6a231b, 0 6px 16px #15233944;
-  border-radius: 16px;
-  padding: 8px 18px;
-  text-shadow: 0 2px 0 #85241b;
-}
-@media (prefers-reduced-motion: no-preference) {
-  #donut-loss {
-    animation: donut-pop 240ms ease-out;
-  }
-  @keyframes donut-pop {
-    0% { transform: translateX(-50%) scale(0.75); }
-    55% { transform: translateX(-50%) scale(1.1); }
-  }
-}
-.touch-layout #donut-loss {
-  bottom: max(30%, 224px);
-  font-size: 20px;
-}
 #donut-meter i {
   width: 24px;
   height: 24px;
   border-radius: 50%;
   background: radial-gradient(circle at 29% 24%, #d7ac8d 0%, #925136 14%, #4a2014 50%, #a44e21 55%, #ffc678 62%, #d98330 70%);
   mask: radial-gradient(circle, transparent 16%, black 20%);
-}
-.speed strong {
-  display: block;
-  font-size: 64px;
-  font-weight: 950;
-  font-style: italic;
-  line-height: 1;
-}
-.speed span {
-  display: block;
-  font-size: 9px;
-  font-weight: bold;
-  letter-spacing: 2px;
-  margin-top: 8px;
-}
-.speed-track {
-  margin-top: 12px;
-  height: 4px;
-  background: #fff5;
-  border-radius: 3px;
-  overflow: hidden;
-}
-.speed-track i {
-  display: block;
-  height: 100%;
-  width: 0;
-  background: #c8ff6c;
 }
 #pause {
   pointer-events: auto;
@@ -455,11 +371,6 @@ footer {
     min-height: 470px;
     height: 65vh;
   }
-  #quip {
-    top: 125px;
-    font-size: 9px;
-    padding: 7px 11px;
-  }
   .left-hud {
     left: 18px;
     top: 20px;
@@ -487,17 +398,9 @@ footer {
     left: 8px;
     bottom: 15px;
   }
-  .speed {
+  #donut-meter {
     right: 18px;
     bottom: 25px;
-    min-width: 100px;
-  }
-  .speed strong {
-    font-size: 46px;
-  }
-  .speed span {
-    font-size: 7px;
-    letter-spacing: 1px;
   }
   .panel h2 {
     font-size: 37px;
@@ -529,32 +432,17 @@ footer {
   margin: auto;
 }
 
-.driver-card {
-  position: absolute;
-  left: 28px;
-  bottom: 162px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  background: #18313bc9;
-  border: 1px solid #ffffff35;
-  border-radius: 13px;
-  padding: 4px 10px 4px 0;
-  text-shadow: none;
-}
 .driver-portrait {
   width: 70px;
   height: 70px;
   object-fit: contain;
   display: block;
 }
-.driver-card span,
 .driver-intro span {
   font-size: 12px;
   font-weight: 900;
   letter-spacing: 1px;
 }
-.driver-card small,
 .driver-intro small {
   display: block;
   font-size: 7px;
@@ -576,21 +464,6 @@ footer {
   border-radius: 16px;
 }
 @media (max-width: 800px) {
-  .driver-card {
-    left: 15px;
-    bottom: 119px;
-    padding-right: 6px;
-  }
-  .driver-card .driver-portrait {
-    width: 48px;
-    height: 48px;
-  }
-  .driver-card small {
-    display: none;
-  }
-  .driver-card span {
-    font-size: 9px;
-  }
   .driver-intro {
     margin-bottom: 8px;
   }
@@ -753,11 +626,6 @@ footer {
 .touch-layout .lap small {
   font-size: 11px;
 }
-.touch-layout #surface {
-  max-width: 150px;
-  font-size: 8px;
-  letter-spacing: 0.6px;
-}
 .touch-layout #timer {
   font-size: 24px;
 }
@@ -799,47 +667,13 @@ footer {
 #recover:disabled {
   opacity: 0.5;
 }
-.touch-layout .driver-card {
-  top: max(10px, env(safe-area-inset-top));
-  left: 50%;
-  bottom: auto;
-  transform: translateX(-50%);
-  padding: 0;
-  border-radius: 14px;
-}
-.touch-layout .driver-card span {
-  display: none;
-}
-.touch-layout .driver-card .driver-portrait {
-  width: 44px;
-  height: 44px;
-}
-.touch-layout #quip {
-  display: none;
-}
 .touch-layout #minimap {
   bottom: calc(max(16px, env(safe-area-inset-bottom)) + 107px);
   left: max(10px, env(safe-area-inset-left));
   width: 100px;
   height: 80px;
 }
-.touch-layout .speed {
-  right: max(16px, env(safe-area-inset-right));
-  bottom: calc(max(16px, env(safe-area-inset-bottom)) + 107px);
-  min-width: 96px;
-}
-.touch-layout .speed strong {
-  font-size: 40px;
-}
-.touch-layout .speed span {
-  font-size: 6px;
-  letter-spacing: 1px;
-}
-.touch-layout .speed-track {
-  margin-top: 8px;
-}
 .touch-layout #notice {
-  bottom: calc(max(16px, env(safe-area-inset-bottom)) + 112px);
   max-width: calc(100% - 32px);
   width: max-content;
   padding: 8px 12px;
@@ -922,28 +756,11 @@ footer {
     height: 66px;
     bottom: calc(max(12px, env(safe-area-inset-bottom)) + 96px);
   }
-  .touch-layout .speed {
-    bottom: calc(max(12px, env(safe-area-inset-bottom)) + 96px);
-  }
-  .touch-layout .speed strong {
-    font-size: 32px;
-  }
-  .touch-layout .speed span,
-  .touch-layout .speed-track {
-    display: none;
-  }
-  .touch-layout .driver-card {
-    display: none;
-  }
   .touch-layout #recover,
   .touch-layout #pause {
     top: calc(max(10px, env(safe-area-inset-top)) + 74px);
     min-height: 44px;
     height: 44px;
-  }
-  .touch-layout #notice {
-    bottom: 34%;
-    max-width: 50%;
   }
 }
 
@@ -1029,8 +846,8 @@ footer {
   top: 22px;
   left: 50%;
   transform: translateX(-50%);
-  width: 172px;
-  padding: 6px 8px;
+  width: max-content;
+  padding: 6px 14px;
   border: 1px solid #b6e9ff;
   border-radius: 12px;
   background: #102b42;
@@ -1048,40 +865,16 @@ footer {
   font-size: 20px;
   font-variant-numeric: tabular-nums;
 }
-#ice-detail {
-  display: block;
-  font-size: 11px;
-}
-#ice-rapid {
-  color: #b6e9ff;
-  font-size: 10px;
-}
-#game:has(#ice-status:not([hidden])) #quip {
-  visibility: hidden;
-}
 #game:has(#ice-status:not([hidden])) #shout {
-  top: 104px;
+  top: 76px;
 }
 .touch-layout #ice-status {
-  top: calc(max(10px, env(safe-area-inset-top)) + 80px);
-  width: min(172px, calc(100% - 170px));
+  top: max(16px, env(safe-area-inset-top));
 }
 .touch-layout #game:has(#ice-status:not([hidden])) #shout {
-  top: calc(max(10px, env(safe-area-inset-top)) + 170px);
+  top: calc(max(16px, env(safe-area-inset-top)) + 56px);
 }
-/* Sandwiches and DEGENERATE MODE. */
-#degenerate {
-  width: max-content;
-  margin-top: 10px;
-  padding: 6px 12px;
-  border-radius: 20px;
-  background: #ff3d9a;
-  color: #26051a;
-  font-size: 12px;
-  font-weight: 900;
-  letter-spacing: 1px;
-  text-shadow: none;
-}
+/* Sandwiches. */
 #shout {
   position: absolute;
   left: 50%;
@@ -1130,46 +923,29 @@ footer {
   opacity: 0.5;
 }
 /* Make room for the Throw button above the pedals. */
-.touch-layout .speed {
+.touch-layout #donut-meter {
+  right: max(16px, env(safe-area-inset-right));
   bottom: calc(max(16px, env(safe-area-inset-bottom)) + 170px);
 }
 .touch-layout #notice {
   bottom: calc(max(16px, env(safe-area-inset-bottom)) + 240px);
 }
 .touch-layout #shout {
-  top: calc(max(16px, env(safe-area-inset-top)) + 140px);
+  top: max(16px, env(safe-area-inset-top));
   font-size: 18px;
 }
-.touch-layout #degenerate {
-  /* Beside the Recover button, not behind it. */
-  margin: 16px 0 0 72px;
-  padding: 5px 9px;
-  font-size: 9px;
-}
-@media (orientation: landscape) and (max-height: 540px) {
-  .touch-layout #ice-status {
-    top: max(12px, env(safe-area-inset-top));
+@media (max-width: 460px) {
+  .touch-layout #ice-status,
+  .touch-layout #shout {
+    top: calc(max(16px, env(safe-area-inset-top)) + 84px);
   }
   .touch-layout #game:has(#ice-status:not([hidden])) #shout {
-    top: calc(max(12px, env(safe-area-inset-top)) + 80px);
+    top: calc(max(16px, env(safe-area-inset-top)) + 140px);
   }
-  .touch-layout #donut-loss {
-    bottom: max(24px, env(safe-area-inset-bottom));
-    font-size: 18px;
-    padding: 6px 12px;
-  }
+}
+@media (orientation: landscape) and (max-height: 540px) {
   .touch-layout #donut-meter {
-    position: absolute;
-    right: 56px;
-    bottom: 0;
-    margin: 0;
-    white-space: nowrap;
-  }
-  .touch-layout .speed {
     bottom: calc(max(12px, env(safe-area-inset-bottom)) + 166px);
-  }
-  .touch-layout #shout {
-    top: 12px;
   }
   .touch-layout #notice {
     bottom: 26px;

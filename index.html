@@ -28,30 +28,16 @@
       <section id="game" aria-label="Samit Kart racing game" tabindex="0">
         <div id="canvas-host"></div>
         <div class="hud" id="hud">
-          <div class="driver-card">
-            <img
-              class="driver-portrait"
-              alt="Stylized Samit with swept-up dark hair and a red plaid shirt"
-            /><span>SAMIT<small>THE CAN CHALLENGER</small></span>
-          </div>
-          <div class="left-hud">
-            <div class="mode-label">SOLO RUN</div>
-            <div class="lap">
-              <span id="lap">1</span><small>/ 3 LAPS</small>
-            </div>
-            <div id="surface">READY TO ROLL</div>
-            <div id="degenerate" hidden>DEGENERATE MODE</div>
+          <div class="left-hud lap">
+            <span id="lap">1</span><small>/ <b id="lap-total">3</b> LAPS</small>
           </div>
           <div class="right-hud">
             <div class="mode-label">RACE TIME</div>
             <div id="timer">00:00.00</div>
             <div class="best-label">BEST LAP <b id="best">—</b></div>
           </div>
-          <div id="quip">Confidence: 100%. Evidence: pending.</div>
           <div id="ice-status" role="group" aria-label="ICE steering penalty" hidden>
-            <div><strong>ICED</strong> <b id="ice-time"></b></div>
-            <span id="ice-detail">Steering wobbles</span>
-            <small id="ice-rapid">Rapid fire this lap</small>
+            <strong>ICED</strong> <b id="ice-time"></b>
           </div>
           <canvas
             id="minimap"
@@ -59,13 +45,8 @@
             height="160"
             aria-label="Track minimap"
           ></canvas>
-          <div id="donut-loss" role="alert" hidden></div>
-          <div class="speed">
-            <div id="donut-meter" role="status" aria-label="Chocolate donuts">
-              <i aria-hidden="true"></i><b id="donut-count">0</b> / <b id="donut-limit">10</b>
-            </div>
-            <strong id="speed">0</strong><span>KM/H · ALLEGEDLY</span>
-            <div class="speed-track"><i id="speed-fill"></i></div>
+          <div id="donut-meter" role="status" aria-label="Chocolate donuts">
+            <i aria-hidden="true"></i><b id="donut-count">0</b> / <b id="donut-limit">10</b>
           </div>
           <button
             id="pause"

@@ -42,7 +42,7 @@ timers along with the race. After the finish line the kart brakes to a stop by i
 
 Fourteen brown paper bags each hide an ICE. Hit one and the kart spins once while
 you keep driving. Each hit adds 10 seconds of driving with unsteady steering.
-The **ICED** countdown shows the time left and calls out the extra time on repeat hits.
+The **ICED** countdown shows the remaining time.
 
 Fourteen bouncers wander the circuit in random directions, different every race. Each
 can lift the kart and carry it to the grass on the outside of the circuit, which takes
@@ -56,7 +56,7 @@ are in `src/config.ts` and `src/obstacles.ts`.
 
 The driver is a stylized geometric likeness based on the supplied reference photos:
 swept-up dark hair, a smiling face, and a red-and-black plaid shirt. A front-facing
-portrait appears in the menu and HUD. The reference photographs are not published.
+portrait appears in the menu. The reference photographs are not published.
 
 Pick an outfit under **Samit Gear** on the start or finish screen: Red Plaid,
 Bengali Tiger (a tiger onesie) or Samity Samit (a trash can). Gear never changes
