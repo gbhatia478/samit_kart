@@ -1,7 +1,6 @@
 export const QUIPS = {
   recover: "Back on track",
   sober: "Steering restored",
-  throw: "WHY IS THERE NO BREAD!",
   finish: "Three laps. A suspicious number of excuses.",
 };
 export const GEAR = {

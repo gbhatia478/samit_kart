@@ -54,8 +54,6 @@ export const donuts = new DonutField();
 export const race = new Race();
 export const obstacles = new ObstacleField();
 export const launcher = new SandwichLauncher();
-let shoutUntil = -1;
-element("shout").textContent = QUIPS.throw;
 let world: World;
 let outfit = loadOutfit(() => localStorage);
 let portraits = new Map<Outfit["id"], string>();
@@ -179,7 +177,6 @@ function restart() {
   world.scatterDonuts(kart, 0);
   launcher.reset();
   iceAnnouncement.textContent = "";
-  shoutUntil = -1;
   previousLap = 1;
   pauseButton.setAttribute("aria-label", "Pause race");
   overlay.classList.add("hidden");
@@ -289,10 +286,6 @@ function updateUI() {
     const seconds = `${Math.ceil(kart.wobbleRemaining)}s`;
     if (iceTime.textContent !== seconds) iceTime.textContent = seconds;
   }
-  element("shout").classList.toggle(
-    "show",
-    driving && race.elapsed < shoutUntil,
-  );
   countdown.textContent =
     race.phase === "countdown"
       ? Math.ceil(race.remaining).toString()
@@ -345,14 +338,13 @@ function frame(now: number) {
       if (wasWobbling && !kart.wobbling) {
         iceAnnouncement.textContent = QUIPS.sober;
       }
-      const { thrown, destroyed } = launcher.update(
+      const { destroyed } = launcher.update(
         TUNING.fixedStep,
         kart,
         obstacles,
         input.takeThrow(),
         race.lap,
       );
-      if (thrown) shoutUntil = race.elapsed + 0.9;
       for (const id of destroyed) world.splat(obstacles.positions[id]);
     } else if (state === "finished") {
       // Keep the world alive behind the results, but out of harm's way.
