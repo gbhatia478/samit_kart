@@ -62,6 +62,7 @@ const gear = element("gear"),
 let noticeUntil = 0,
   lossUntil = 0,
   previousLap = 1,
+  resultsVisible = false,
   ready = true;
 try {
   world = new World(element("canvas-host"), outfit, donuts);
@@ -178,6 +179,7 @@ function restart() {
   launcher.reset();
   iceAnnouncement.textContent = "";
   previousLap = 1;
+  resultsVisible = false;
   pauseButton.setAttribute("aria-label", "Pause race");
   overlay.classList.add("hidden");
   world.draw(kart, 0, true);
@@ -256,18 +258,19 @@ function drawMap() {
   ctx.stroke();
   ctx.restore();
 }
-let previousPhase = race.phase;
 function updateUI() {
   const racing = race.phase === "racing";
   const driving = racing || race.phase === "countdown";
+  const showResults = race.showingResults;
+  element("hud").hidden = race.celebrating;
   element("touch-controls").hidden = !driving;
   recoverButton.hidden = !driving;
   recoverButton.disabled = !racing || kart.carry !== null;
   throwButton.disabled = !racing;
   // Gear is chosen between races, never in the middle of one.
-  gear.hidden = !ready || (race.phase !== "ready" && race.phase !== "finished");
+  gear.hidden = !ready || (race.phase !== "ready" && !showResults);
   element("menu-restart").hidden =
-    race.phase !== "paused" && race.phase !== "finished";
+    race.phase !== "paused" && !showResults;
   document.body.classList.toggle("race-active", driving);
   pauseButton.disabled = !driving && race.phase !== "paused";
   const showingLoss = racing && race.elapsed < lossUntil;
@@ -286,17 +289,19 @@ function updateUI() {
     const seconds = `${Math.ceil(kart.wobbleRemaining)}s`;
     if (iceTime.textContent !== seconds) iceTime.textContent = seconds;
   }
-  countdown.textContent =
-    race.phase === "countdown"
-      ? Math.ceil(race.remaining).toString()
-      : race.phase === "racing" && race.elapsed < 0.65
-        ? "GO!"
-        : "";
+  countdown.classList.toggle("finish", race.celebrating);
+  if (race.celebrating && race.celebrationTime < 2.4) {
+    countdown.textContent = "FINISH!";
+  } else if (race.phase === "countdown") {
+    countdown.textContent = Math.ceil(race.remaining).toString();
+  } else {
+    countdown.textContent = racing && race.elapsed < 0.65 ? "GO!" : "";
+  }
   if (race.lap > previousLap) {
     showNotice(`Lap ${race.lap} · Last lap ${formatTime(race.splits.at(-1)!)}`);
     previousLap = race.lap;
   }
-  if (race.phase === "finished" && previousPhase !== "finished") {
+  if (showResults && !resultsVisible) {
     input.clear();
     element("panel-label").textContent = "THREE LAPS. ALL YOURS.";
     element("panel-title").textContent =
@@ -306,15 +311,17 @@ function updateUI() {
     startButton.innerHTML = "One more race <span>→</span>";
     overlay.classList.remove("hidden");
   }
-  previousPhase = race.phase;
-  if (showingLoss || performance.now() > noticeUntil)
+  resultsVisible = showResults;
+  if (race.celebrating || showingLoss || performance.now() > noticeUntil)
     notice.classList.remove("show");
   drawMap();
 }
 let last = performance.now(),
   accumulator = 0;
 function frame(now: number) {
-  const dt = Math.min(TUNING.maxFrameTime, Math.max(0, (now - last) / 1000));
+  const dt = document.hidden && race.celebrating
+    ? 0
+    : Math.min(TUNING.maxFrameTime, Math.max(0, (now - last) / 1000));
   last = now;
   accumulator += dt;
   while (accumulator >= TUNING.fixedStep) {
@@ -360,6 +367,7 @@ function frame(now: number) {
       for (const id of destroyed) world.splat(obstacles.positions[id]);
     }
     race.update(TUNING.fixedStep, nearestTrack(kart.x, kart.z).progress);
+    if (state === "racing" && race.celebrating) input.clear();
     accumulator -= TUNING.fixedStep;
   }
   if (ready) {
@@ -367,10 +375,15 @@ function frame(now: number) {
     const sceneTime =
       race.phase === "racing" || race.phase === "finished" ? dt : 0;
     world.updateObstacles(obstacles, kart, sceneTime);
-    world.updateDonuts(donuts);
+    world.updateDonuts(donuts, race.celebrating ? kart : undefined);
     world.updateSandwiches(launcher.sandwiches, sceneTime);
     const braking = race.phase === "racing" && input.read().brake;
-    world.draw(kart, dt, false, sceneTime, braking);
+    const returningToChase =
+      race.showingResults && !resultsVisible;
+    world.draw(
+      kart, dt, returningToChase, sceneTime, braking,
+      race.celebrating ? race.celebrationTime : 0,
+    );
   }
   updateUI();
   requestAnimationFrame(frame);

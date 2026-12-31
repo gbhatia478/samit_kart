@@ -38,7 +38,8 @@ spaced out enough to leave a way past. A hit knocks the can over, cuts your spee
 spins the kart twice for 1.25 seconds. Steering and throttle return automatically; the
 chase camera stays steady. Brief collision immunity prevents chain hits. Cans return
 after four seconds, and restart brings them all back in new places. Pause freezes their
-timers along with the race. After the finish line the kart brakes to a stop by itself.
+timers along with the race. After the final lap the race clock stops. The kart brakes and the camera
+swings around for a ten-second celebration before the results appear.
 
 Fourteen brown paper bags each hide an ICE. Hit one and the kart spins once while
 you keep driving. Each hit adds 10 seconds of driving with unsteady steering.

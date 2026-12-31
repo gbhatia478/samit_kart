@@ -100,10 +100,11 @@ export class DonutModels {
     });
   }
 
-  update(field: DonutField, time: number) {
+  update(field: DonutField, time: number, cameraSubject?: KartPhysics) {
     this.updateScatter(time);
     this.models.forEach((group, i) => {
-      group.visible = field.pickups[i].cooldown === 0;
+      group.visible = field.pickups[i].cooldown === 0 &&
+        (!cameraSubject || Math.hypot(group.position.x - cameraSubject.x, group.position.z - cameraSubject.z) > 16);
       if (!group.visible) return;
       const model = group.children[0];
       const phase = time * 2.4 + i;

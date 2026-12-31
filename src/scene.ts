@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { disposeDriver, makeDriver } from "./driver";
+import { disposeDriver, makeDriver, type Driver } from "./driver";
+import { Confetti } from "./celebration";
 import type { Outfit } from "./outfits";
 import { track, pointAt, start, curve } from "./track";
 import { TUNING as C } from "./config";
@@ -115,7 +116,9 @@ export class World {
     life: number;
   }[] = [];
   private time = 0;
-  private driver?: THREE.Group;
+  private driver?: Driver;
+  private readonly confetti = new Confetti();
+  private readonly reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   constructor(host: HTMLElement, outfit: Outfit, donuts: DonutField) {
     this.renderer = new THREE.WebGLRenderer({
       antialias: true,
@@ -173,7 +176,7 @@ export class World {
     this.makeKart(outfit);
     this.makeObstacles();
     this.donutModels = new DonutModels(this.scene, donuts);
-    this.scene.add(this.kart);
+    this.scene.add(this.kart, this.confetti);
     const p = new THREE.Vector3(start.x, 0, start.z),
       f = new THREE.Vector3(Math.sin(start.yaw), 0, Math.cos(start.yaw));
     this.cameraPosition.copy(p).addScaledVector(f, -9);
@@ -308,14 +311,13 @@ export class World {
           "#265563",
           "#fff5d3",
         ),
-        side: THREE.DoubleSide,
       }),
     );
     banner.position.set(0, 7.7, -0.34);
     banner.rotation.y = Math.PI;
     gate.add(banner);
     const back = banner.clone();
-    back.position.z = 0.34;
+    back.position.z = 0.4;
     back.rotation.y = 0;
     gate.add(back);
     for (let row = 0; row < 2; row++)
@@ -578,8 +580,8 @@ export class World {
   scatterDonuts(kart: KartPhysics, count: number) {
     this.donutModels.scatter(kart, count, this.time);
   }
-  updateDonuts(field: DonutField) {
-    this.donutModels.update(field, this.time);
+  updateDonuts(field: DonutField, kart?: KartPhysics) {
+    this.donutModels.update(field, this.time, kart);
   }
   updateSandwiches(sandwiches: Sandwich[], dt: number) {
     const live = new Set(sandwiches.map(({ id }) => id));
@@ -629,11 +631,30 @@ export class World {
       });
     }
   }
-  draw(kart: KartPhysics, dt: number, snap = false, effectsTime = 0, braking = false) {
+  draw(
+    kart: KartPhysics,
+    dt: number,
+    snap = false,
+    effectsTime = 0,
+    braking = false,
+    celebrationTime = 0,
+  ) {
+    const celebrating = celebrationTime > 0;
+    const motion = this.reducedMotion.matches ? 0 : celebrationTime;
+    this.driver?.celebrate(motion);
+    this.confetti.update(motion);
+    this.confetti.position.set(kart.x, 0, kart.z);
+    this.confetti.rotation.y = kart.yaw;
     this.kart.position.set(kart.x, 0.06 + kart.lift, kart.z);
+    if (celebrating) {
+      // Keep nearby props out of the shot as the camera passes them.
+      for (const group of this.obstacleGroups) {
+        if (group.position.distanceTo(this.kart.position) < 14) group.visible = false;
+      }
+    }
     if (this.kartShadow) this.kartShadow.position.y = 0.07 - kart.lift;
-    this.bottle.visible = kart.iceSpinning;
-    this.kart.rotation.y = kart.yaw + kart.spinAngle;
+    this.bottle.visible = kart.iceSpinning && !celebrating;
+    this.kart.rotation.y = kart.yaw + (celebrating ? 0 : kart.spinAngle);
     this.tireEffects.update(kart, effectsTime, snap, braking);
     this.body.rotation.z =
       -kart.steering * Math.min(Math.abs(kart.speed) / 38, 1) * 0.065 -
@@ -656,12 +677,27 @@ export class World {
     desired.y = 4.7 + (framing - 1) * 2;
     const look = position.clone().addScaledVector(forward, 8);
     look.y = 1.3;
-    const follow = snap ? 1 : 1 - Math.exp(-7 * dt);
+    let fov = 62 + (Math.abs(kart.speed) / 38) * 5;
+    if (celebrating) {
+      // Orbit around the moving kart, keeping Samit in the frame during the turn.
+      const turn = this.reducedMotion.matches
+        ? 1
+        : THREE.MathUtils.smoothstep(celebrationTime, 0, 1.75);
+      const angle = Math.PI * turn;
+      const portrait = Math.max(1, Math.min(1.45, 0.64 / this.camera.aspect));
+      const distance = THREE.MathUtils.lerp(9.5 * framing, 7.9 * portrait, turn);
+      forward.applyAxisAngle(THREE.Object3D.DEFAULT_UP, angle);
+      desired.copy(position).addScaledVector(forward, -distance);
+      desired.y = THREE.MathUtils.lerp(4.7, 3.2, turn) + (framing - 1) * 1.3;
+      look.copy(position);
+      look.y = 1.5 + 1.2 * turn;
+      fov = THREE.MathUtils.lerp(62, 48, turn);
+    }
+    const follow = snap || celebrating ? 1 : 1 - Math.exp(-7 * dt);
     this.cameraPosition.lerp(desired, follow);
     this.cameraTarget.lerp(look, follow);
     this.camera.position.copy(this.cameraPosition);
     this.camera.lookAt(this.cameraTarget);
-    const fov = 62 + (Math.abs(kart.speed) / 38) * 5;
     this.camera.fov += (fov - this.camera.fov) * follow;
     this.camera.updateProjectionMatrix();
     this.renderer.render(this.scene, this.camera);

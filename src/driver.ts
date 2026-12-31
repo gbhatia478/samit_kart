@@ -50,9 +50,34 @@ function tigerMaterial() {
     side: THREE.DoubleSide,
   });
 }
+export class Driver extends THREE.Group {
+  readonly arms: THREE.Group[] = [];
+  readonly legs = new THREE.Group();
+
+  // Keep the chassis planted. Only the driver springs up from the seat.
+  celebrate(time: number) {
+    const lift = THREE.MathUtils.smoothstep(time, 0.25, 1.1);
+    const beat = time * Math.PI * 2.15;
+    const jump = Math.max(0, Math.sin(beat));
+    this.position.y = lift * (0.05 + 0.86 * jump);
+    this.legs.visible = lift > 0;
+    this.legs.scale.y = 0.3 + 0.7 * jump;
+    this.rotation.z = lift * 0.08 * Math.sin(beat * 0.5);
+    this.arms.forEach((arm, i) => {
+      const side = i === 0 ? -1 : 1;
+      const pump = 0.5 + 0.5 * Math.sin(beat + side * 0.65);
+      arm.rotation.set(0, side * lift * 1.48, side * lift * (0.36 + 0.68 * pump), "ZYX");
+      arm.scale.z = 1 + 0.52 * lift;
+    });
+  }
+}
+
 export function makeDriver(outfit: Outfit) {
-  const driver = new THREE.Group();
+  const driver = new Driver();
   driver.name = `Samit · ${outfit.name}`;
+  driver.legs.position.y = 1.38;
+  driver.legs.visible = false;
+  driver.add(driver.legs);
   const skin = new THREE.MeshStandardMaterial({
     color: 0xa96740,
     roughness: 0.9,
@@ -168,8 +193,6 @@ export function makeDriver(outfit: Outfit) {
         whisker.rotation.z = side * row * 0.2;
         whisker.rotation.y = side * 0.45;
       }
-      // Enormous paws, worn over the hands.
-      sphere(side * 0.42, 1.58, 0.86, 0.29, 0.25, 0.27, shirt);
     }
     sphere(0, 3.27, 0.69, 0.13, 0.09, 0.08, pink);
     sphere(0, 1.78, 0.34, 0.34, 0.42, 0.18, white);
@@ -291,9 +314,22 @@ export function makeDriver(outfit: Outfit) {
       const collar = block(side * 0.19, 2.14, 0.29, 0.24, 0.26, 0.16, shirt);
       collar.rotation.z = side * -0.4;
     }
+    const pants = outfit.costume === "tiger" ? shirt : hair;
+    const leg = block(side * 0.23, 1.1, 0.04, 0.31, 0.62, 0.36, pants);
+    const shoe = block(side * 0.23, 0.78, 0.15, 0.38, 0.22, 0.52, dark);
+    driver.legs.attach(leg);
+    driver.legs.attach(shoe);
+    const shoulder = new THREE.Group();
+    shoulder.position.set(side * 0.49, 1.63, 0);
+    driver.add(shoulder);
+    driver.arms.push(shoulder);
     const arm = block(side * 0.49, 1.63, 0.38, 0.3, 0.36, 0.82, shirt);
     arm.rotation.y = side * 0.28;
-    sphere(side * 0.4, 1.55, 0.81, 0.18, 0.17, 0.2, skin);
+    shoulder.attach(arm);
+    shoulder.attach(sphere(side * 0.4, 1.55, 0.81, 0.18, 0.17, 0.2, skin));
+    if (outfit.costume === "tiger") {
+      shoulder.attach(sphere(side * 0.42, 1.58, 0.86, 0.29, 0.25, 0.27, shirt));
+    }
   }
   sphere(0, 2.64, 0.57, 0.115, 0.17, 0.13, skin);
   sphere(0, 2.42, 0.493, 0.25, 0.115, 0.065, dark);
@@ -307,7 +343,7 @@ export function makeDriver(outfit: Outfit) {
     pocket.rotation.z = -0.03;
   }
   // Black watch band, matching the reference outfit.
-  block(-0.43, 1.57, 0.66, 0.34, 0.1, 0.17, dark);
+  driver.arms[0].attach(block(-0.43, 1.57, 0.66, 0.34, 0.1, 0.17, dark));
   return driver;
 }
 export function disposeDriver(driver: THREE.Object3D) {

@@ -45,12 +45,23 @@ test("ordered quarter gates require three full laps and produce three splits", (
   advance(race, 1.01, 2.99);
   assert.equal(race.phase, "racing");
   assert.equal(race.lap, 3);
-  advance(race, 2.99, 3.01);
+  race.update(0.1, 0.01);
   assert.equal(race.phase, "finished");
   assert.equal(race.splits.length, 3);
   const elapsed = race.elapsed;
-  race.update(5, 0.3);
+  const splits = [...race.splits];
+  assert.equal(race.celebrating, true);
+  assert.equal(race.showingResults, false);
+  for (let i = 0; i < 1199; i++) race.update(TUNING.fixedStep, 0.3);
+  assert.equal(race.showingResults, false);
+  race.update(TUNING.fixedStep, 0.3);
+  assert.equal(race.showingResults, true);
+  assert.equal(race.celebrationTime, 10);
   assert.equal(race.elapsed, elapsed);
+  assert.deepEqual(race.splits, splits);
+  race.reset();
+  assert.equal(race.celebrationTime, 0);
+  assert.equal(race.showingResults, false);
 });
 test("reverse finish crossings and skipped checkpoints do not grant laps", () => {
   const race = racing();

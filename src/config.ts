@@ -22,6 +22,7 @@ export const TUNING = {
   maxFrameTime: 0.1,
   totalLaps: 3,
   countdown: 3,
+  celebrationDuration: 10,
   trashCanRadius: 0.95,
   trashCanSpread: 7,
   // Between a trash can and any other can or bag, so there is a way past.

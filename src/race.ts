@@ -5,11 +5,18 @@ export class Race {
   previousPhase: Phase = "racing";
   remaining: number = TUNING.countdown;
   elapsed = 0;
+  celebrationTime = 0;
   progress = 0;
   previousProgress = 0;
   gates = 0;
   lapStart = 0;
   splits: number[] = [];
+  get celebrating() {
+    return this.phase === "finished" && this.celebrationTime < TUNING.celebrationDuration;
+  }
+  get showingResults() {
+    return this.phase === "finished" && !this.celebrating;
+  }
   get lap() {
     return Math.min(TUNING.totalLaps, Math.floor(this.gates / 4) + 1);
   }
@@ -23,6 +30,7 @@ export class Race {
     this.phase = "countdown";
     this.remaining = TUNING.countdown;
     this.elapsed = 0;
+    this.celebrationTime = 0;
     this.progress = 0;
     this.previousProgress = 0;
     this.gates = 0;
@@ -48,6 +56,13 @@ export class Race {
         this.phase = "racing";
         this.previousProgress = position;
       }
+      return;
+    }
+    if (this.celebrating) {
+      const next = this.celebrationTime + dt;
+      this.celebrationTime = next >= TUNING.celebrationDuration - 1e-8
+        ? TUNING.celebrationDuration
+        : next;
       return;
     }
     if (this.phase !== "racing") return;

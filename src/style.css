@@ -290,6 +290,14 @@ button.primary {
   color: #fff5ce;
   pointer-events: none;
 }
+#countdown.finish {
+  align-items: start;
+  padding-top: max(14px, env(safe-area-inset-top));
+  font-size: clamp(34px, 6vw, 72px);
+  line-height: 1;
+  color: #c8ff6c;
+  text-shadow: 0 4px 0 #213849, 0 6px 12px #1326368c;
+}
 #notice {
   position: absolute;
   left: 50%;
