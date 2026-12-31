@@ -575,6 +575,9 @@ export class World {
           : 0;
     }
   }
+  scatterDonuts(kart: KartPhysics, count: number) {
+    this.donutModels.scatter(kart, count, this.time);
+  }
   updateDonuts(field: DonutField) {
     this.donutModels.update(field, this.time);
   }

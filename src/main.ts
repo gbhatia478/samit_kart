@@ -35,6 +35,7 @@ const game = element("game"),
 const countdown = element("countdown"),
   notice = element("notice"),
   donutCount = element("donut-count"),
+  donutLoss = element("donut-loss"),
   donutMeter = element("donut-meter"),
   iceStatus = element("ice-status"),
   iceTime = element("ice-time"),
@@ -63,6 +64,7 @@ let portraits = new Map<Outfit["id"], string>();
 const gear = element("gear"),
   gearOptions = element("gear-options");
 let noticeUntil = 0,
+  lossUntil = 0,
   iceBonusUntil = 0,
   lastWallNotice = -10,
   previousLap = 1,
@@ -134,6 +136,10 @@ function showNotice(text: string) {
   noticeUntil = performance.now() + 2600;
   notice.classList.add("show");
 }
+function showDonutLoss(count: number) {
+  donutLoss.textContent = QUIPS.donutLoss(count);
+  lossUntil = race.elapsed + 1.8;
+}
 export const input = new Input(
   (action) => {
     if (!ready) return;
@@ -148,11 +154,12 @@ function recoverKart() {
   // No wriggling out of the bouncer's arms.
   if (!ready || race.phase !== "racing" || kart.carry) return;
   input.clear();
-  const lostDonuts = kart.donuts > 0;
+  const lostDonuts = kart.donuts;
   kart.recover();
   race.rebase(nearestTrack(kart.x, kart.z).progress);
   world.draw(kart, 0, true);
-  showNotice(lostDonuts ? QUIPS.donutLoss : QUIPS.recover);
+  if (lostDonuts) showDonutLoss(lostDonuts);
+  else showNotice(QUIPS.recover);
 }
 function bindTapAction(button: HTMLElement, action: () => void) {
   let touchHandled = false;
@@ -180,6 +187,8 @@ function restart() {
   race.reset();
   obstacles.reset();
   donuts.reset();
+  lossUntil = 0;
+  world.scatterDonuts(kart, 0);
   launcher.reset();
   iceBonusUntil = 0;
   iceAnnouncement.textContent = "";
@@ -278,6 +287,9 @@ function updateUI() {
     race.phase !== "paused" && race.phase !== "finished";
   document.body.classList.toggle("race-active", driving);
   pauseButton.disabled = !driving && race.phase !== "paused";
+  const showingLoss = racing && race.elapsed < lossUntil;
+  donutLoss.hidden = !showingLoss;
+  donutMeter.classList.toggle("lost", showingLoss && kart.donuts === 0);
   const count = String(kart.donuts);
   if (donutCount.textContent !== count) {
     donutCount.textContent = count;
@@ -353,7 +365,8 @@ function updateUI() {
     overlay.classList.remove("hidden");
   }
   previousPhase = race.phase;
-  if (performance.now() > noticeUntil) notice.classList.remove("show");
+  if (showingLoss || performance.now() > noticeUntil)
+    notice.classList.remove("show");
   drawMap();
 }
 let last = performance.now(),
@@ -390,7 +403,8 @@ function frame(now: number) {
         const limit = Math.round(kart.topSpeed * 3.6);
         showNotice(`Chocolate donut · Top speed ${limit} km/h`);
       } else if (kart.donuts < previousDonuts) {
-        showNotice(QUIPS.donutLoss);
+        world.scatterDonuts(kart, previousDonuts);
+        showDonutLoss(previousDonuts);
       }
       if (wasWobbling && !kart.wobbling) {
         iceBonusUntil = 0;
