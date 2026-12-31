@@ -415,7 +415,8 @@ function frame(now: number) {
       race.phase === "racing" || race.phase === "finished" ? dt : 0;
     world.updateObstacles(obstacles, kart, sceneTime);
     world.updateSandwiches(launcher.sandwiches, sceneTime);
-    world.draw(kart, dt);
+    const braking = race.phase === "racing" && input.read().brake;
+    world.draw(kart, dt, false, sceneTime, braking);
   }
   updateUI();
   requestAnimationFrame(frame);

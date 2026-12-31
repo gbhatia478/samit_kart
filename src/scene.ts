@@ -20,16 +20,17 @@ import {
   type Bouncer,
 } from "./props";
 import type { Sandwich } from "./sandwiches";
+import { softTexture, TireEffects } from "./tireEffects";
 import type { KartPhysics } from "./physics";
 const mat = (
   color: number,
   extras: THREE.MeshStandardMaterialParameters = {},
 ) => new THREE.MeshStandardMaterial({ color, roughness: 0.8, ...extras });
-const orange = mat(0xff8b3e),
+const orange = mat(0xff8b3e, { roughness: 0.34, metalness: 0.12 }),
   dark = mat(0x243448),
   cream = mat(0xffe7bc),
-  rubber = mat(0x202b38),
-  silver = mat(0xbac8c6),
+  rubber = mat(0x202b38, { roughness: 0.96 }),
+  silver = mat(0xbac8c6, { roughness: 0.38, metalness: 0.48 }),
   teal = mat(0x398d93);
 function box(w: number, h: number, d: number, material: THREE.Material) {
   return new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
@@ -80,6 +81,7 @@ export class World {
   private bottle = makeIceBottle(
     textTexture(["ICE", "ICE"], "#f4fbff", "#1f5fae", 512, 256),
   );
+  private readonly tireEffects: TireEffects;
   private kartShadow?: THREE.Mesh;
   private sandwiches = new Map<number, THREE.Group>();
   private crumbs: {
@@ -136,6 +138,7 @@ export class World {
     ground.position.y = -0.08;
     ground.receiveShadow = true;
     this.scene.add(ground);
+    this.tireEffects = new TireEffects(this.scene, software || touchDevice);
     this.makeTrack();
     this.makeScenery();
     this.makeKart(outfit);
@@ -156,14 +159,29 @@ export class World {
     }).observe(host);
   }
   makeTrack() {
-    const strip = (inner: number, outer: number, color: number, y: number) => {
+    // Tile fine asphalt grain along the circuit, with mipmaps for distant turns.
+    const grain = new Uint8Array(128 * 128 * 4);
+    for (let i = 0; i < grain.length; i += 4) {
+      grain[i] = grain[i + 1] = grain[i + 2] = 204 + Math.random() * 51;
+      grain[i + 3] = 255;
+    }
+    const asphalt = new THREE.DataTexture(grain, 128, 128);
+    asphalt.wrapS = asphalt.wrapT = THREE.RepeatWrapping;
+    asphalt.generateMipmaps = true;
+    asphalt.minFilter = THREE.LinearMipmapLinearFilter;
+    asphalt.magFilter = THREE.LinearFilter;
+    asphalt.needsUpdate = true;
+    const strip = (inner: number, outer: number, color: number, y: number, map?: THREE.Texture) => {
+      const uv: number[] = [];
       const vertices: number[] = [],
         indices: number[] = [];
       for (let i = 0; i < track.length; i++) {
         const p = track[i],
           v = curve.getTangent(i / (track.length - 1));
-        for (const offset of [inner, outer])
+        for (const offset of [inner, outer]) {
           vertices.push(p.x + v.z * offset, y, p.z - v.x * offset);
+          uv.push(offset / 6, p.distance / 6);
+        }
         if (i < track.length - 1) {
           const a = i * 2;
           indices.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
@@ -174,14 +192,15 @@ export class World {
         "position",
         new THREE.Float32BufferAttribute(vertices, 3),
       );
+      geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
       geo.setIndex(indices);
       geo.computeVertexNormals();
-      const mesh = new THREE.Mesh(geo, mat(color, { side: THREE.DoubleSide }));
+      const mesh = new THREE.Mesh(geo, mat(color, { side: THREE.DoubleSide, map }));
       mesh.receiveShadow = true;
       this.scene.add(mesh);
     };
     strip(-12.4, 12.4, 0xf7e9c4, 0.012);
-    strip(-11, 11, 0x58697a, 0.025);
+    strip(-11, 11, 0x607286, 0.025, asphalt);
     strip(-16, -12.4, 0x9dbd6f, 0.005);
     strip(12.4, 16, 0x9dbd6f, 0.005);
     const n = 400,
@@ -421,7 +440,7 @@ export class World {
         const wheel = new THREE.Group();
         wheel.position.set(side * 1.23, 0.48, z);
         const tire = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.5, 0.5, 0.48, 12),
+          new THREE.CylinderGeometry(0.5, 0.5, 0.48, 24),
           rubber,
         );
         tire.rotation.z = Math.PI / 2;
@@ -429,12 +448,13 @@ export class World {
         wheel.add(tire);
         this.wheelMeshes.push(tire);
         const hub = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.24, 0.24, 0.5, 8),
+          new THREE.CylinderGeometry(0.24, 0.24, 0.5, 16),
           silver,
         );
         hub.rotation.z = Math.PI / 2;
         wheel.add(hub);
         if (z > 0) this.frontWheels.push(wheel);
+        else this.tireEffects.addWheel(wheel);
         this.kart.add(wheel);
       }
     }
@@ -456,17 +476,18 @@ export class World {
     this.body.add(exhaust);
     this.kart.add(this.body);
     const shadow = new THREE.Mesh(
-      new THREE.CircleGeometry(2.3, 32),
+      new THREE.PlaneGeometry(5.2, 6.6),
       new THREE.MeshBasicMaterial({
-        color: 0x253839,
+        map: softTexture(),
+        color: 0x172334,
         transparent: true,
-        opacity: 0.18,
+        opacity: 0.58,
         depthWrite: false,
       }),
     );
     shadow.rotation.x = -Math.PI / 2;
     shadow.position.y = 0.07;
-    shadow.scale.set(0.75, 1, 1);
+
     this.kart.add(shadow);
     this.kartShadow = shadow;
     this.bottle.visible = false;
@@ -641,11 +662,12 @@ export class World {
       });
     }
   }
-  draw(kart: KartPhysics, dt: number, snap = false) {
+  draw(kart: KartPhysics, dt: number, snap = false, effectsTime = 0, braking = false) {
     this.kart.position.set(kart.x, 0.06 + kart.lift, kart.z);
     if (this.kartShadow) this.kartShadow.position.y = 0.07 - kart.lift;
     this.bottle.visible = kart.iceSpinning;
     this.kart.rotation.y = kart.yaw + kart.spinAngle;
+    this.tireEffects.update(kart, effectsTime, snap, braking);
     this.body.rotation.z =
       -kart.steering * Math.min(Math.abs(kart.speed) / 38, 1) * 0.065 -
       kart.sway * 0.12;
