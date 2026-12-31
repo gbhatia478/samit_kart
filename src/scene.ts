@@ -20,7 +20,7 @@ import {
   type Bouncer,
 } from "./props";
 import type { Sandwich } from "./sandwiches";
-import { softTexture, TireEffects } from "./tireEffects";
+import { softTexture, TireEffects, TIRE_DIAMETER } from "./tireEffects";
 import type { KartPhysics } from "./physics";
 const mat = (
   color: number,
@@ -32,6 +32,27 @@ const orange = mat(0xff8b3e, { roughness: 0.34, metalness: 0.12 }),
   rubber = mat(0x202b38, { roughness: 0.96 }),
   silver = mat(0xbac8c6, { roughness: 0.38, metalness: 0.48 }),
   teal = mat(0x398d93);
+// A seamless low-frequency pattern breaks up the grass beyond the fine grain.
+function surfaceTexture(grass = false) {
+  const pixels = new Uint8Array(128 * 128 * 4);
+  for (let i = 0; i < pixels.length; i += 4) {
+    const x = ((i / 4) % 128) * Math.PI / 64;
+    const y = Math.floor(i / 512) * Math.PI / 64;
+    const value = grass
+      ? 194 + 32 * Math.random() + 9 * Math.sin(2 * x + Math.cos(y)) + 8 * Math.cos(3 * y - x)
+      : 204 + 51 * Math.random();
+    pixels[i] = pixels[i + 1] = pixels[i + 2] = value;
+    pixels[i + 3] = 255;
+  }
+  const map = new THREE.DataTexture(pixels, 128, 128);
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  map.generateMipmaps = true;
+  map.minFilter = THREE.LinearMipmapLinearFilter;
+  map.magFilter = THREE.LinearFilter;
+  map.needsUpdate = true;
+  return map;
+}
+
 function box(w: number, h: number, d: number, material: THREE.Material) {
   return new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
 }
@@ -117,7 +138,7 @@ export class World {
     this.renderer.toneMappingExposure = 1.3;
     host.appendChild(this.renderer.domElement);
     this.scene.background = new THREE.Color(0x9dd8f3);
-    this.scene.fog = new THREE.Fog(0xaddde9, 200, 650);
+    this.scene.fog = new THREE.Fog(0xaddde9, 65, 570);
     this.scene.add(new THREE.HemisphereLight(0xebfaff, 0x83945a, 2.5));
     this.sun = new THREE.DirectionalLight(0xfff0d1, 3);
     this.sun.position.set(-80, 160, -90);
@@ -130,16 +151,19 @@ export class World {
     this.sun.shadow.camera.far = 450;
     this.sun.shadow.normalBias = 0.04;
     this.scene.add(this.sun);
+    const grass = surfaceTexture(true);
     const ground = new THREE.Mesh(
       new THREE.PlaneGeometry(2000, 2000),
-      mat(0x7fb36a),
+      mat(0x72af60, { map: grass }),
     );
+    const uv = ground.geometry.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 100, uv.getY(i) * 100);
     ground.rotation.x = -Math.PI / 2;
     ground.position.y = -0.08;
     ground.receiveShadow = true;
     this.scene.add(ground);
     this.tireEffects = new TireEffects(this.scene, software || touchDevice);
-    this.makeTrack();
+    this.makeTrack(grass);
     this.makeScenery();
     this.makeKart(outfit);
     this.makeObstacles();
@@ -158,33 +182,29 @@ export class World {
       this.camera.updateProjectionMatrix();
     }).observe(host);
   }
-  makeTrack() {
-    // Tile fine asphalt grain along the circuit, with mipmaps for distant turns.
-    const grain = new Uint8Array(128 * 128 * 4);
-    for (let i = 0; i < grain.length; i += 4) {
-      grain[i] = grain[i + 1] = grain[i + 2] = 204 + Math.random() * 51;
-      grain[i + 3] = 255;
-    }
-    const asphalt = new THREE.DataTexture(grain, 128, 128);
-    asphalt.wrapS = asphalt.wrapT = THREE.RepeatWrapping;
-    asphalt.generateMipmaps = true;
-    asphalt.minFilter = THREE.LinearMipmapLinearFilter;
-    asphalt.magFilter = THREE.LinearFilter;
-    asphalt.needsUpdate = true;
+  makeTrack(verge: THREE.Texture) {
+    const asphalt = surfaceTexture();
     const strip = (inner: number, outer: number, color: number, y: number, map?: THREE.Texture) => {
       const uv: number[] = [];
+      const colors: number[] = [];
+      const offsets = map === asphalt ? [inner, inner + 1.5, outer - 1.5, outer] : [inner, outer];
+      const stride = offsets.length;
       const vertices: number[] = [],
         indices: number[] = [];
       for (let i = 0; i < track.length; i++) {
         const p = track[i],
           v = curve.getTangent(i / (track.length - 1));
-        for (const offset of [inner, outer]) {
+        for (const offset of offsets) {
+          const shade = offset === inner || offset === outer ? 0.76 : 1;
+          if (map === asphalt) colors.push(shade, shade, shade);
           vertices.push(p.x + v.z * offset, y, p.z - v.x * offset);
           uv.push(offset / 6, p.distance / 6);
         }
         if (i < track.length - 1) {
-          const a = i * 2;
-          indices.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
+          for (let j = 0; j < stride - 1; j++) {
+            const a = i * stride + j, b = a + stride;
+            indices.push(a, b, a + 1, a + 1, b, b + 1);
+          }
         }
       }
       const geo = new THREE.BufferGeometry();
@@ -193,16 +213,17 @@ export class World {
         new THREE.Float32BufferAttribute(vertices, 3),
       );
       geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+      if (colors.length) geo.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
       geo.setIndex(indices);
       geo.computeVertexNormals();
-      const mesh = new THREE.Mesh(geo, mat(color, { side: THREE.DoubleSide, map }));
+      const mesh = new THREE.Mesh(geo, mat(color, { side: THREE.DoubleSide, map, vertexColors: colors.length > 0 }));
       mesh.receiveShadow = true;
       this.scene.add(mesh);
     };
     strip(-12.4, 12.4, 0xf7e9c4, 0.012);
     strip(-11, 11, 0x607286, 0.025, asphalt);
-    strip(-16, -12.4, 0x9dbd6f, 0.005);
-    strip(12.4, 16, 0x9dbd6f, 0.005);
+    strip(-16, -12.4, 0x94bd63, 0.005, verge);
+    strip(12.4, 16, 0x94bd63, 0.005, verge);
     const n = 400,
       matrix = new THREE.Matrix4(),
       pos = new THREE.Vector3(),
@@ -308,7 +329,16 @@ export class World {
     const trunkGeo = new THREE.CylinderGeometry(0.32, 0.55, 4, 5),
       trunkMat = mat(0x98734f),
       treeGeo = new THREE.ConeGeometry(3.7, 10, 7),
-      treeMat = mat(0x3e8d70);
+      treeMat = mat(0xffffff, { flatShading: true });
+    // One instanced batch also works with shadow maps disabled.
+    const shade = new THREE.InstancedMesh(
+      new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({
+        map: softTexture(), color: 0x193d39, transparent: true, opacity: 0.42, depthWrite: false,
+      }),
+      240,
+    );
+    const greens = [0x388667, 0x328078, 0x519653].map(c => new THREE.Color(c));
     const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, 240),
       leaves = new THREE.InstancedMesh(treeGeo, treeMat, 240);
     const matrix = new THREE.Matrix4(),
@@ -328,25 +358,30 @@ export class World {
       p.y = 7 * size;
       matrix.compose(p, q, s);
       leaves.setMatrixAt(i, matrix);
+      leaves.setColorAt(i, greens[i % greens.length]);
+      p.set(v.x + size, -0.05, v.z + size);
+      s.set(10 * size, 1, 11 * size);
+      shade.setMatrixAt(i, matrix.compose(p, q, s));
     }
-    this.scene.add(trunks, leaves);
+    this.scene.add(trunks, leaves, shade);
     for (let i = 0; i < 22; i++) {
       const a = (i / 22) * Math.PI * 2,
         r = 370 + random() * 100,
-        h = 60 + random() * 120;
+        h = 60 + random() * 120,
+        radius = 55 + random() * 80;
       const mountain = new THREE.Mesh(
-        new THREE.ConeGeometry(55 + random() * 80, h, 5),
+        new THREE.ConeGeometry(radius, h, 5),
         mat([0x95b7a4, 0x89b7b3, 0xa1bfac][i % 3]),
       );
       mountain.position.set(Math.cos(a) * r, h / 2 - 10, Math.sin(a) * r);
       mountain.rotation.y = random() * 6;
       this.scene.add(mountain);
       const snow = new THREE.Mesh(
-        new THREE.ConeGeometry(19, h * 0.26, 5),
+        new THREE.ConeGeometry(radius * 0.265, h * 0.26, 5),
         cream,
       );
       snow.position.copy(mountain.position);
-      snow.position.y = h * 0.87 - 10;
+      snow.position.y = h * 0.87 - 9.8;
       snow.rotation.y = mountain.rotation.y;
       this.scene.add(snow);
     }
@@ -440,7 +475,7 @@ export class World {
         const wheel = new THREE.Group();
         wheel.position.set(side * 1.23, 0.48, z);
         const tire = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.5, 0.5, 0.48, 24),
+          new THREE.CylinderGeometry(TIRE_DIAMETER / 2, TIRE_DIAMETER / 2, 0.48, 24),
           rubber,
         );
         tire.rotation.z = Math.PI / 2;
