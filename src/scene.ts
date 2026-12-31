@@ -21,6 +21,7 @@ import {
 } from "./props";
 import type { Sandwich } from "./sandwiches";
 import { softTexture, TireEffects, TIRE_DIAMETER } from "./tireEffects";
+import { makeLandscape } from "./landscape";
 import type { KartPhysics } from "./physics";
 const mat = (
   color: number,
@@ -164,6 +165,7 @@ export class World {
     this.scene.add(ground);
     this.tireEffects = new TireEffects(this.scene, software || touchDevice);
     this.makeTrack(grass);
+    makeLandscape(this.scene, software || touchDevice);
     this.makeScenery();
     this.makeKart(outfit);
     this.makeObstacles();
@@ -321,87 +323,7 @@ export class World {
     this.scene.add(gate);
   }
   makeScenery() {
-    let seed = 111;
-    const random = () => {
-      seed = (seed * 1664525 + 1013904223) >>> 0;
-      return seed / 4294967296;
-    };
-    const trunkGeo = new THREE.CylinderGeometry(0.32, 0.55, 4, 5),
-      trunkMat = mat(0x98734f),
-      treeGeo = new THREE.ConeGeometry(3.7, 10, 7),
-      treeMat = mat(0xffffff, { flatShading: true });
-    // One instanced batch also works with shadow maps disabled.
-    const shade = new THREE.InstancedMesh(
-      new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
-      new THREE.MeshBasicMaterial({
-        map: softTexture(), color: 0x193d39, transparent: true, opacity: 0.42, depthWrite: false,
-      }),
-      240,
-    );
-    const greens = [0x388667, 0x328078, 0x519653].map(c => new THREE.Color(c));
-    const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, 240),
-      leaves = new THREE.InstancedMesh(treeGeo, treeMat, 240);
-    const matrix = new THREE.Matrix4(),
-      q = new THREE.Quaternion(),
-      p = new THREE.Vector3(),
-      s = new THREE.Vector3();
-    for (let i = 0; i < 240; i++) {
-      const t = random(),
-        side = random() > 0.5 ? 1 : -1,
-        offset = side * (22 + random() * 70),
-        v = pointAt(t, offset),
-        size = 0.6 + random() * 1.25;
-      p.set(v.x, 2 * size, v.z);
-      s.setScalar(size);
-      matrix.compose(p, q, s);
-      trunks.setMatrixAt(i, matrix);
-      p.y = 7 * size;
-      matrix.compose(p, q, s);
-      leaves.setMatrixAt(i, matrix);
-      leaves.setColorAt(i, greens[i % greens.length]);
-      p.set(v.x + size, -0.05, v.z + size);
-      s.set(10 * size, 1, 11 * size);
-      shade.setMatrixAt(i, matrix.compose(p, q, s));
-    }
-    this.scene.add(trunks, leaves, shade);
-    for (let i = 0; i < 22; i++) {
-      const a = (i / 22) * Math.PI * 2,
-        r = 370 + random() * 100,
-        h = 60 + random() * 120,
-        radius = 55 + random() * 80;
-      const mountain = new THREE.Mesh(
-        new THREE.ConeGeometry(radius, h, 5),
-        mat([0x95b7a4, 0x89b7b3, 0xa1bfac][i % 3]),
-      );
-      mountain.position.set(Math.cos(a) * r, h / 2 - 10, Math.sin(a) * r);
-      mountain.rotation.y = random() * 6;
-      this.scene.add(mountain);
-      const snow = new THREE.Mesh(
-        new THREE.ConeGeometry(radius * 0.265, h * 0.26, 5),
-        cream,
-      );
-      snow.position.copy(mountain.position);
-      snow.position.y = h * 0.87 - 9.8;
-      snow.rotation.y = mountain.rotation.y;
-      this.scene.add(snow);
-    }
-    const cloudMat = new THREE.MeshBasicMaterial({ color: 0xf8ffef });
-    for (let i = 0; i < 16; i++) {
-      const a = (i / 16) * Math.PI * 2;
-      for (let j = 0; j < 3; j++) {
-        const puff = new THREE.Mesh(
-          new THREE.SphereGeometry(12 + j * 2, 8, 6),
-          cloudMat,
-        );
-        puff.scale.set(1.7, 0.55, 1);
-        puff.position.set(
-          Math.cos(a) * 320 + j * 17,
-          80 + (i % 3) * 16,
-          Math.sin(a) * 320,
-        );
-        this.scene.add(puff);
-      }
-    }
+    const trunkMat = mat(0x98734f);
     const signs = [
       ["WRONG TURN?", "CALL IT A SHORTCUT."],
       ["BRAKE EARLY.", "BLAME LATER."],
