@@ -154,12 +154,10 @@ function recoverKart() {
   // No wriggling out of the bouncer's arms.
   if (!ready || race.phase !== "racing" || kart.carry) return;
   input.clear();
-  const lostDonuts = kart.donuts;
   kart.recover();
   race.rebase(nearestTrack(kart.x, kart.z).progress);
   world.draw(kart, 0, true);
-  if (lostDonuts) showDonutLoss(lostDonuts);
-  else showNotice(QUIPS.recover);
+  showNotice(QUIPS.recover);
 }
 function bindTapAction(button: HTMLElement, action: () => void) {
   let touchHandled = false;
@@ -424,7 +422,7 @@ function frame(now: number) {
         showNotice(QUIPS.destroyed);
       }
       if (kart.hitWall && race.elapsed - lastWallNotice > 2) {
-        if (!previousDonuts) showNotice(QUIPS.wall);
+        showNotice(QUIPS.wall);
         lastWallNotice = race.elapsed;
       }
     } else if (state === "finished") {

@@ -44,8 +44,8 @@ test("crossing a pickup counts once, then it returns after seven racing seconds"
   assert.ok(field.pickups.every(p => p.cooldown === 0));
 });
 
-test("a hit clears the whole stack and prevents collecting during a spin or carry", () => {
-  for (const hit of ["spinOut", "grab", "hitIce"] as const) {
+test("trash cans and bouncers clear the stack and block pickups during a spin or carry", () => {
+  for (const hit of ["spinOut", "grab"] as const) {
     const kart = new KartPhysics();
     const field = new DonutField();
     Object.assign(kart, field.pickups[0], { donuts: 10, vx: 30 });
@@ -57,7 +57,20 @@ test("a hit clears the whole stack and prevents collecting during a spin or carr
   }
 });
 
-test("grass keeps donuts, but barrier impacts, recovery and restart clear them", () => {
+test("ICE spins and repeat hits keep the full stack and speed bonus", () => {
+  const kart = new KartPhysics();
+  kart.donuts = C.donutLimit;
+  const boostedSpeed = kart.topSpeed;
+  assert.equal(kart.hitIce(), true);
+  assert.equal(kart.iceSpinning, true);
+  assert.equal(kart.donuts, C.donutLimit);
+  kart.update(C.fixedStep, throttle);
+  assert.equal(kart.hitIce(), true);
+  assert.equal(kart.donuts, C.donutLimit);
+  assert.equal(kart.topSpeed, boostedSpeed);
+});
+
+test("grass, rail impacts and recovery keep donuts until restart", () => {
   const kart = new KartPhysics();
   Object.assign(kart, pointAt(0.2, 12), { donuts: 5 });
   kart.update(C.fixedStep, throttle);
@@ -67,11 +80,10 @@ test("grass keeps donuts, but barrier impacts, recovery and restart clear them",
   Object.assign(kart, edge, { vx: Math.cos(edge.yaw) * 12, vz: -Math.sin(edge.yaw) * 12 });
   kart.update(C.fixedStep, throttle);
   assert.equal(kart.hitWall, true);
-  assert.equal(kart.donuts, 0);
-  kart.donuts = 3;
+  assert.equal(kart.donuts, 5);
   kart.recover();
-  assert.equal(kart.donuts, 0);
-  kart.donuts = 2;
+  assert.equal(kart.donuts, 5);
+  assert.equal(kart.topSpeed, C.maxSpeed + 5 * C.donutSpeed);
   kart.reset();
   assert.equal(kart.donuts, 0);
 });

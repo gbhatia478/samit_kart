@@ -28,9 +28,9 @@ Brake before corners and release the throttle if you run onto the grass. Barrier
 keep the kart on the circuit. Complete three laps through the checkpoints in order
 to see your race time and best lap. Recovery stops the kart without granting progress.
 Pick up giant chocolate donuts to raise the kart's top speed by 0.4 m/s each,
-up to ten donuts (42 m/s). A can, ICE, bouncer, barrier impact or recovery
-clears the stack. Donuts return after seven seconds of racing. A restart
-restores the pickups and clears the count.
+up to ten donuts (42 m/s). Hitting a trash can or getting grabbed by a bouncer
+clears the stack. ICE, rail impacts and recovery keep your donuts. Donuts return
+after seven seconds of racing. A restart restores the pickups and clears the count.
 
 Eleven "Samit Punch Club" trash cans land in random spots, different every race, always
 spaced out enough to leave a way past. A hit knocks the can over, cuts your speed, and

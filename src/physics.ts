@@ -61,7 +61,6 @@ export class KartPhysics {
       this.wobbleElapsed = 0;
       this.wobblePhase = this.random() * Math.PI * 2;
     }
-    this.donuts = 0;
     this.wobbleRemaining += C.wobbleDuration;
     return true;
   }
@@ -128,7 +127,6 @@ export class KartPhysics {
         0.35 * Math.sin(time * 3.1 + this.wobblePhase * 2));
   }
   private clearMishaps() {
-    this.donuts = 0;
     this.carry = null;
     this.lift = 0;
   }
@@ -152,6 +150,7 @@ export class KartPhysics {
   }
   reset() {
     this.clearMishaps();
+    this.donuts = 0;
     this.wobbleRemaining = 0;
     this.sway = 0;
     this.x = start.x;
@@ -275,7 +274,6 @@ export class KartPhysics {
         this.vx -= nx * impact * 1.15;
         this.vz -= nz * impact * 1.15;
         this.speed *= Math.max(0.3, 1 - impact / (Math.abs(this.speed) + 1));
-        this.donuts = 0;
         this.hitWall = true;
       }
     }
