@@ -18,7 +18,8 @@ test("each donut unlocks a higher speed under throttle, up to ten", () => {
     for (let j = 0; j < 4; j++) kart.update(C.fixedStep, throttle);
     assert.equal(kart.speed, C.maxSpeed + Math.min(i + 1, 10) * C.donutSpeed);
   }
-  assert.equal(field.pickups[10].cooldown, 0);
+  // A full stack still consumes the next pickup and starts its respawn timer.
+  assert.equal(field.pickups[10].cooldown, C.donutRespawn);
 });
 
 test("crossing a pickup counts once, then it returns after seven racing seconds", () => {

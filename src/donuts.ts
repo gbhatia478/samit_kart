@@ -21,10 +21,10 @@ export class DonutField {
         donut.cooldown = donut.cooldown <= dt + 1e-9 ? 0 : donut.cooldown - dt;
         continue;
       }
-      if (!canCollect || kart.donuts >= C.donutLimit) continue;
+      if (!canCollect) continue;
       if (sweptDistance(donut, fromX, fromZ, kart.x, kart.z) > C.kartRadius + C.donutRadius)
         continue;
-      kart.donuts++;
+      kart.donuts = Math.min(kart.donuts + 1, C.donutLimit);
       donut.cooldown = C.donutRespawn;
     }
   }

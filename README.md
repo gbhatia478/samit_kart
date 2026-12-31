@@ -28,7 +28,8 @@ Brake before corners and release the throttle if you run onto the grass. Barrier
 keep the kart on the circuit. Complete three laps through the checkpoints in order
 to see your race time and best lap. Recovery stops the kart without granting progress.
 Pick up giant chocolate donuts to raise the kart's top speed by 0.4 m/s each,
-up to ten donuts (42 m/s). Hitting a trash can or getting grabbed by a bouncer
+up to ten donuts (42 m/s). Extra pickups still disappear at the cap.
+Hitting a trash can or getting grabbed by a bouncer
 clears the stack. ICE, rail impacts and recovery keep your donuts. Donuts return
 after seven seconds of racing. A restart restores the pickups and clears the count.
 
