@@ -206,6 +206,33 @@ h1 {
   text-align: right;
   min-width: 150px;
 }
+#donut-meter {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px 4px 6px;
+  border-radius: 30px;
+  background: #163145df;
+  color: #fff3d6;
+  font-size: 12px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  text-shadow: none;
+  margin-bottom: 6px;
+}
+#donut-count {
+  font-size: 16px;
+}
+#donut-meter.full {
+  color: #c8ff6c;
+}
+#donut-meter i {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 29% 24%, #d7ac8d 0%, #925136 14%, #4a2014 50%, #a44e21 55%, #ffc678 62%, #d98330 70%);
+  mask: radial-gradient(circle, transparent 16%, black 20%);
+}
 .speed strong {
   display: block;
   font-size: 64px;
@@ -1089,6 +1116,13 @@ footer {
   }
   .touch-layout #game:has(#ice-status:not([hidden])) #shout {
     top: calc(max(12px, env(safe-area-inset-top)) + 80px);
+  }
+  .touch-layout #donut-meter {
+    position: absolute;
+    right: 56px;
+    bottom: 0;
+    margin: 0;
+    white-space: nowrap;
   }
   .touch-layout .speed {
     bottom: calc(max(12px, env(safe-area-inset-bottom)) + 166px);

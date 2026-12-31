@@ -60,6 +60,9 @@
             aria-label="Track minimap"
           ></canvas>
           <div class="speed">
+            <div id="donut-meter" role="status" aria-label="Chocolate donuts">
+              <i aria-hidden="true"></i><b id="donut-count">0</b> / <b id="donut-limit">10</b>
+            </div>
             <strong id="speed">0</strong><span>KM/H · ALLEGEDLY</span>
             <div class="speed-track"><i id="speed-fill"></i></div>
           </div>
@@ -152,9 +155,9 @@
             >
             <h2 id="panel-title">All kart.<br />No accountability.</h2>
             <p id="panel-description">
-              Dodge the trash cans, brown bags and roaming bouncers, or clear
-              the road by throwing sandwiches. Very questionable cornering.
-              Let's find the racing line.
+              Collect up to 10 giant chocolate donuts for more speed. One crash
+              and you lose them all. Dodge the cans, bags and bouncers or
+              clear the road with sandwiches.
             </p>
             <div class="mini-controls keyboard-only">
               <span><kbd>W</kbd> Go</span

@@ -1,5 +1,9 @@
 export const TUNING = {
   maxSpeed: 38,
+  donutLimit: 10,
+  donutSpeed: 0.4,
+  donutRadius: 1.65,
+  donutRespawn: 7,
   reverseSpeed: 9,
   acceleration: 18,
   brake: 32,

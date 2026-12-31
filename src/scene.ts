@@ -22,6 +22,8 @@ import {
 import type { Sandwich } from "./sandwiches";
 import { softTexture, TireEffects, TIRE_DIAMETER } from "./tireEffects";
 import { makeLandscape } from "./landscape";
+import { DonutModels } from "./donutModel";
+import type { DonutField } from "./donuts";
 import type { KartPhysics } from "./physics";
 const mat = (
   color: number,
@@ -104,6 +106,7 @@ export class World {
     textTexture(["ICE", "ICE"], "#f4fbff", "#1f5fae", 512, 256),
   );
   private readonly tireEffects: TireEffects;
+  private readonly donutModels: DonutModels;
   private kartShadow?: THREE.Mesh;
   private sandwiches = new Map<number, THREE.Group>();
   private crumbs: {
@@ -113,7 +116,7 @@ export class World {
   }[] = [];
   private time = 0;
   private driver?: THREE.Group;
-  constructor(host: HTMLElement, outfit: Outfit) {
+  constructor(host: HTMLElement, outfit: Outfit, donuts: DonutField) {
     this.renderer = new THREE.WebGLRenderer({
       antialias: true,
       powerPreference: "high-performance",
@@ -169,6 +172,7 @@ export class World {
     this.makeScenery();
     this.makeKart(outfit);
     this.makeObstacles();
+    this.donutModels = new DonutModels(this.scene, donuts);
     this.scene.add(this.kart);
     const p = new THREE.Vector3(start.x, 0, start.z),
       f = new THREE.Vector3(Math.sin(start.yaw), 0, Math.cos(start.yaw));
@@ -570,6 +574,9 @@ export class World {
           ? Math.min(Math.PI / 2, (C.trashCanRespawn - remaining) * 5)
           : 0;
     }
+  }
+  updateDonuts(field: DonutField) {
+    this.donutModels.update(field, this.time);
   }
   updateSandwiches(sandwiches: Sandwich[], dt: number) {
     const live = new Set(sandwiches.map(({ id }) => id));

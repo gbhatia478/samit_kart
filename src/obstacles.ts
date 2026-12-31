@@ -1,4 +1,4 @@
-import { pointAt } from "./track";
+import { DONUT_SPOTS, pointAt } from "./track";
 import { TUNING } from "./config";
 import type { KartPhysics } from "./physics";
 
@@ -105,6 +105,7 @@ export class ObstacleField {
     for (const { id } of TRASH_CANS) {
       let spot = this.randomSpot();
       while (
+        DONUT_SPOTS.some(({ x, z }) => Math.hypot(x - spot.x, z - spot.z) < 6) ||
         placed.some(
           ({ x, z }) =>
             Math.hypot(x - spot.x, z - spot.z) < TUNING.trashCanSpacing,

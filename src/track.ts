@@ -76,3 +76,15 @@ export function pointAt(progress: number, offset = 0) {
   };
 }
 export const start = pointAt(0);
+
+// Follow the racing line from the start, then offer trails on either side.
+export const DONUT_SPOTS = [
+  [0.021, -1.9], [0.028, 1.9], [0.035, -1.9],
+  [0.122, -3], [0.129, -4], [0.136, -5],
+  [0.258, 4], [0.265, 4], [0.272, 4],
+  [0.393, -4], [0.4, -3], [0.407, -2],
+  [0.535, 3], [0.542, 4], [0.549, 5],
+  [0.682, -3], [0.689, -4], [0.696, -5],
+  [0.82, 2], [0.827, 3], [0.834, 4],
+  [0.954, -2], [0.961, -1], [0.968, 0],
+].map(([progress, offset]) => pointAt(progress, offset));

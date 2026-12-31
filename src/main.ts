@@ -1,4 +1,5 @@
 import "./style.css";
+import { DonutField } from "./donuts";
 import { World } from "./scene";
 import { driverPortraits } from "./driver";
 import { OUTFITS, loadOutfit, saveOutfit, type Outfit } from "./outfits";
@@ -27,11 +28,14 @@ touchMedia.addEventListener("change", () => {
 
 const element = <T extends HTMLElement>(id: string) =>
   document.getElementById(id) as T;
+element("donut-limit").textContent = String(TUNING.donutLimit);
 const game = element("game"),
   overlay = element("overlay"),
   startButton = element<HTMLButtonElement>("start");
 const countdown = element("countdown"),
   notice = element("notice"),
+  donutCount = element("donut-count"),
+  donutMeter = element("donut-meter"),
   iceStatus = element("ice-status"),
   iceTime = element("ice-time"),
   iceDetail = element("ice-detail"),
@@ -47,6 +51,7 @@ for (const gesture of ["selectstart", "contextmenu"]) {
   });
 }
 export const kart = new KartPhysics();
+export const donuts = new DonutField();
 export const race = new Race();
 export const obstacles = new ObstacleField();
 export const launcher = new SandwichLauncher();
@@ -63,7 +68,7 @@ let noticeUntil = 0,
   previousLap = 1,
   ready = true;
 try {
-  world = new World(element("canvas-host"), outfit);
+  world = new World(element("canvas-host"), outfit, donuts);
   try {
     portraits = driverPortraits(OUTFITS);
   } catch (error) {
@@ -143,10 +148,11 @@ function recoverKart() {
   // No wriggling out of the bouncer's arms.
   if (!ready || race.phase !== "racing" || kart.carry) return;
   input.clear();
+  const lostDonuts = kart.donuts > 0;
   kart.recover();
   race.rebase(nearestTrack(kart.x, kart.z).progress);
   world.draw(kart, 0, true);
-  showNotice(QUIPS.recover);
+  showNotice(lostDonuts ? QUIPS.donutLoss : QUIPS.recover);
 }
 function bindTapAction(button: HTMLElement, action: () => void) {
   let touchHandled = false;
@@ -173,6 +179,7 @@ function restart() {
   kart.reset();
   race.reset();
   obstacles.reset();
+  donuts.reset();
   launcher.reset();
   iceBonusUntil = 0;
   iceAnnouncement.textContent = "";
@@ -271,11 +278,16 @@ function updateUI() {
     race.phase !== "paused" && race.phase !== "finished";
   document.body.classList.toggle("race-active", driving);
   pauseButton.disabled = !driving && race.phase !== "paused";
+  const count = String(kart.donuts);
+  if (donutCount.textContent !== count) {
+    donutCount.textContent = count;
+    donutMeter.classList.toggle("full", kart.donuts === TUNING.donutLimit);
+  }
   element("speed").textContent = Math.round(
     Math.hypot(kart.vx, kart.vz) * 3.6,
   ).toString();
   element("speed-fill").style.width =
-    `${Math.min(100, (Math.abs(kart.speed) / TUNING.maxSpeed) * 100)}%`;
+    `${Math.min(100, (Math.abs(kart.speed) / kart.topSpeed) * 100)}%`;
   element("lap").textContent = race.lap.toString();
   element("timer").textContent = formatTime(race.elapsed);
   element("best").textContent =
@@ -356,6 +368,7 @@ function frame(now: number) {
       const fromX = kart.x,
         fromZ = kart.z;
       const wasWobbling = kart.wobbling;
+      const previousDonuts = kart.donuts;
       kart.update(TUNING.fixedStep, input.read());
       const stackingIce = kart.wobbling;
       const hit = obstacles.update(TUNING.fixedStep, kart, fromX, fromZ);
@@ -371,6 +384,13 @@ function frame(now: number) {
         } else {
           showNotice(kind === "bouncer" ? QUIPS.bouncerHit : QUIPS.trashHit);
         }
+      }
+      donuts.update(TUNING.fixedStep, kart, fromX, fromZ);
+      if (kart.donuts > previousDonuts) {
+        const limit = Math.round(kart.topSpeed * 3.6);
+        showNotice(`Chocolate donut · Top speed ${limit} km/h`);
+      } else if (kart.donuts < previousDonuts) {
+        showNotice(QUIPS.donutLoss);
       }
       if (wasWobbling && !kart.wobbling) {
         iceBonusUntil = 0;
@@ -390,7 +410,7 @@ function frame(now: number) {
         showNotice(QUIPS.destroyed);
       }
       if (kart.hitWall && race.elapsed - lastWallNotice > 2) {
-        showNotice(QUIPS.wall);
+        if (!previousDonuts) showNotice(QUIPS.wall);
         lastWallNotice = race.elapsed;
       }
     } else if (state === "finished") {
@@ -414,6 +434,7 @@ function frame(now: number) {
     const sceneTime =
       race.phase === "racing" || race.phase === "finished" ? dt : 0;
     world.updateObstacles(obstacles, kart, sceneTime);
+    world.updateDonuts(donuts);
     world.updateSandwiches(launcher.sandwiches, sceneTime);
     const braking = race.phase === "racing" && input.read().brake;
     world.draw(kart, dt, false, sceneTime, braking);

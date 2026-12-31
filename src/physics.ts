@@ -16,6 +16,7 @@ export class KartPhysics {
   z = start.z;
   yaw = start.yaw;
   speed = 0;
+  donuts = 0;
   vx = 0;
   vz = 0;
   steering = 0;
@@ -36,6 +37,9 @@ export class KartPhysics {
   private spinTurns = 2;
   private spinLocksDriving = true;
   constructor(private random: () => number = Math.random) {}
+  get topSpeed() {
+    return C.maxSpeed + this.donuts * C.donutSpeed;
+  }
   get spinning() {
     return this.spinRemaining > 0;
   }
@@ -57,6 +61,7 @@ export class KartPhysics {
       this.wobbleElapsed = 0;
       this.wobblePhase = this.random() * Math.PI * 2;
     }
+    this.donuts = 0;
     this.wobbleRemaining += C.wobbleDuration;
     return true;
   }
@@ -70,6 +75,7 @@ export class KartPhysics {
     const share = Math.min(1, walk / (C.carryDropOffset + C.roadHalfWidth));
     // Set down angled towards the road, so full throttle avoids the barrier.
     const yaw = Math.atan2(near.tx, near.tz) - C.carryDropAngle;
+    this.donuts = 0;
     this.carry = {
       fromX: this.x,
       fromZ: this.z,
@@ -122,6 +128,7 @@ export class KartPhysics {
         0.35 * Math.sin(time * 3.1 + this.wobblePhase * 2));
   }
   private clearMishaps() {
+    this.donuts = 0;
     this.carry = null;
     this.lift = 0;
   }
@@ -135,6 +142,7 @@ export class KartPhysics {
   }
   spinOut() {
     if (this.spinImmunity > 0) return false;
+    this.donuts = 0;
     this.startSpin(2, C.spinDuration, true);
     this.speed *= C.spinSpeedMultiplier;
     this.vx *= C.spinSpeedMultiplier;
@@ -236,11 +244,11 @@ export class KartPhysics {
         (C.rollingDrag + Math.abs(this.speed) * C.airDrag) * dt,
       );
     if (this.offRoad) this.speed = approach(this.speed, 0, C.grassDrag * dt);
-    this.speed = Math.max(-C.reverseSpeed, Math.min(C.maxSpeed, this.speed));
+    this.speed = Math.max(-C.reverseSpeed, Math.min(this.topSpeed, this.speed));
     if (this.offRoad && this.speed > C.grassMaxSpeed)
       this.speed = approach(this.speed, C.grassMaxSpeed, 16 * dt);
     const rate =
-      C.turnRate * (1 - 0.3 * Math.min(1, Math.abs(this.speed) / C.maxSpeed));
+      C.turnRate * (1 - 0.3 * Math.min(1, Math.abs(this.speed) / this.topSpeed));
     this.yaw +=
       this.steering *
       rate *
@@ -267,6 +275,7 @@ export class KartPhysics {
         this.vx -= nx * impact * 1.15;
         this.vz -= nz * impact * 1.15;
         this.speed *= Math.max(0.3, 1 - impact / (Math.abs(this.speed) + 1));
+        this.donuts = 0;
         this.hitWall = true;
       }
     }
